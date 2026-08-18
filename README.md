@@ -17,3 +17,11 @@ https://<github-user>.github.io/<repo-name>/
 ```
 
 Use a stable repo name before sharing the app. The URL origin/path is part of how the iPad keeps the PWA and its local data associated.
+
+## Publish
+
+Create an empty public GitHub repository named `TF-Forge-PWA`, then run:
+
+```powershell
+.\publish-github-pages.ps1
+```
