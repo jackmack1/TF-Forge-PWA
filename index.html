@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#151a1d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TF Forge">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Transformers Character Forge</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Transformers: The Game</p>
+        <h1>Character Forge</h1>
+      </div>
+      <div class="header-actions">
+        <div class="header-total" id="headerPointTotal" aria-live="polite">0/2000 Pts Spent</div>
+        <button id="newCharacter" type="button">New</button>
+        <button id="saveCharacter" type="button">Save</button>
+        <button id="recalcCharacter" type="button">Recalc</button>
+        <button id="printCharacter" type="button">Print PDF</button>
+        <button id="checkForUpdates" type="button" hidden>Update</button>
+        <div id="updateStatus" class="update-status" hidden aria-live="polite"></div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <aside class="sidebar" aria-label="Saved characters and build totals">
+        <section class="panel total-panel">
+          <h2>Build Total</h2>
+          <div class="meter">
+            <span id="spentPoints">0</span>
+            <span id="spentPointsLabel">spent</span>
+          </div>
+          <dl class="totals">
+            <div>
+              <dt id="budgetPointsLabel">Budget</dt>
+              <dd id="budgetPoints">2000</dd>
+            </div>
+            <div>
+              <dt id="remainingPointsLabel">Remaining</dt>
+              <dd id="remainingPoints">2000</dd>
+            </div>
+            <div>
+              <dt>Warnings</dt>
+              <dd id="warningCount">0</dd>
+            </div>
+          </dl>
+          <button id="convertCpToLf" class="convert-button" type="button">Convert Remaining CP to LF</button>
+          <button id="addAdvancement" class="convert-button" type="button">Add/Spend LF</button>
+          <label class="complete-toggle">
+            <input id="characterCompleted" name="characterCompleted" type="checkbox">
+            Character Complete
+          </label>
+          <div id="warnings" class="warnings" aria-live="polite"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Saved</h2>
+          <div id="savedList" class="saved-list"></div>
+          <div class="stacked-actions">
+            <button id="exportCharacter" type="button">Export JSON</button>
+            <label class="file-button">
+              Import JSON
+              <input id="importCharacter" type="file" accept="application/json">
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <form id="characterForm" class="builder">
+        <section class="form-section identity">
+          <div class="section-heading">
+            <span>01</span>
+            <h2>Identity</h2>
+          </div>
+          <div class="grid two">
+            <label>Name<input name="name" autocomplete="off"></label>
+            <label>Affiliation<input name="affiliation" list="affiliations"></label>
+            <label>Sub-group<input name="subGroup"></label>
+            <label>Function<input name="function"></label>
+            <label>Race<input name="race" list="races"></label>
+            <label>Gender<input name="gender"></label>
+          </div>
+          <label>Concept<textarea name="concept" rows="3"></textarea></label>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>02</span>
+            <h2>Core Stats</h2>
+          </div>
+          <div class="grid four">
+            <label>Size Class
+              <select name="sizeClass" id="sizeClass"></select>
+            </label>
+            <label>Creation Points
+              <input name="customBudget" id="customBudget" type="number" min="0" step="1" data-spinner="false">
+            </label>
+            <label class="inline-check">
+              <input name="extraCpEnabled" id="extraCpEnabled" type="checkbox">
+              Unlock Extra CP
+            </label>
+            <label>Additional CP
+              <input name="extraCreationPoints" id="extraCreationPoints" type="number" min="0" step="100" disabled>
+            </label>
+            <label>Rerolls Used
+              <input name="rerollsUsed" type="number" min="0" max="3" step="1" readonly data-spinner="false">
+            </label>
+            <label>Glory
+              <input name="glory" type="number" min="0" step="1" readonly data-spinner="false">
+            </label>
+            <label>Lifeforce
+              <input name="lifeforce" type="number" min="0" step="1" readonly data-spinner="false">
+            </label>
+          </div>
+          <div class="grid three stat-grid">
+            <label>Intelligence<input name="intelligence" type="number" min="1" max="7" step="1"></label>
+            <label>Willpower<input name="willpower" type="number" min="1" max="7" step="1"></label>
+            <label>Morale<input name="morale" type="number" min="1" max="7" step="1"></label>
+          </div>
+          <div class="grid two stat-grid">
+            <label>Close Combat Level<input name="closeCombatLevel" type="number" min="0" max="6" step="1"></label>
+            <label>Ranged Combat Level<input name="rangedCombatLevel" type="number" min="0" max="6" step="1"></label>
+          </div>
+          <div class="derived-strip">
+            <span>Mental points: <strong id="mentalTotal">9</strong> / 9</span>
+            <span>Combat levels: <strong id="combatLevelTotal">0</strong> / 6</span>
+            <span>Effective INT/WILL/MOR: <strong id="effectiveMental">3 / 3 / 3</strong></span>
+            <span>Effective Close/Ranged: <strong id="effectiveCombat">0 / 6</strong></span>
+            <span>Mechanic: <strong id="mechanicAbility">9%</strong></span>
+            <span>Burn: <strong id="burnPoints">3</strong></span>
+            <span>Strength Class: <strong id="strengthClassDisplay">3</strong></span>
+            <span>Rerolls left: <strong id="rerollsLeft">3</strong> / <strong id="rerollsTotal">3</strong></span>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>03</span>
+            <h2>Structure</h2>
+          </div>
+          <div class="grid three stat-grid">
+            <label>Major<input name="major" type="number" min="0" step="1"></label>
+            <label>Moderate<input name="moderate" type="number" min="0" step="1"></label>
+            <label>Minor<input name="minor" type="number" min="0" step="1"></label>
+          </div>
+          <div class="derived-strip">
+            <span>Stat cost: <strong id="structureCost">175</strong></span>
+            <span>Class max: <strong id="structureMaxDisplay">60 / 100 / 150</strong></span>
+            <span>Normal Energon: <strong id="normalEnergon">68</strong></span>
+            <span>Maximum Energon: <strong id="maxEnergon">135</strong></span>
+          </div>
+          <div id="structuralComponents" class="structural-components"></div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>04</span>
+            <h2>Transformations</h2>
+          </div>
+          <div id="transformations" class="item-list"></div>
+          <button class="add-row" data-add="transformations" type="button">Add Transformation</button>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>05</span>
+            <h2>Bonuses and Minuses</h2>
+          </div>
+          <div class="split-list">
+            <div>
+              <h3>Bonuses</h3>
+              <div id="bonuses" class="item-list"></div>
+              <button class="add-row" data-add="bonuses" type="button">Add Bonus</button>
+            </div>
+            <div>
+              <h3>Minuses</h3>
+              <div id="minuses" class="item-list"></div>
+              <button class="add-row" data-add="minuses" type="button">Add Minus</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>06</span>
+            <h2>Powers, Armor, Weapons</h2>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Equipment sections">
+            <button class="tab active" data-tab="powers" type="button">Powers</button>
+            <button class="tab" data-tab="armors" type="button">Armors</button>
+            <button class="tab" data-tab="shields" type="button">Shields</button>
+            <button class="tab" data-tab="weapons" type="button">Weapons</button>
+            <button class="tab" data-tab="equipment" type="button">Equipment</button>
+            <button class="tab" data-tab="bodyFeatures" type="button">Body</button>
+            <button class="tab" data-tab="experience" type="button">Experience</button>
+            <button class="tab" data-tab="advancements" type="button">Advancement</button>
+          </div>
+          <div class="tab-panel active" data-panel="powers">
+            <div id="powers" class="item-list"></div>
+            <button class="add-row" data-add="powers" type="button">Add Power</button>
+            <h3 class="subsection-title">Power Parts</h3>
+            <div id="powerApplications" class="item-list"></div>
+            <button class="add-row" data-add="powerApplications" type="button">Power Part</button>
+          </div>
+          <div class="tab-panel" data-panel="armors">
+            <div id="armors" class="item-list"></div>
+            <button class="add-row" data-add="armors" type="button">Add Armor</button>
+            <h3 class="subsection-title">Armor Parts</h3>
+            <div id="armorApplications" class="item-list"></div>
+            <button class="add-row" data-add="armorApplications" type="button">Armor Part</button>
+          </div>
+          <div class="tab-panel" data-panel="shields">
+            <div id="shields" class="item-list"></div>
+            <button class="add-row" data-add="shields" type="button">Add Shield</button>
+          </div>
+          <div class="tab-panel" data-panel="weapons">
+            <div id="weapons" class="item-list"></div>
+            <button class="add-row" data-add="weapons" type="button">Add Weapon</button>
+          </div>
+          <div class="tab-panel" data-panel="equipment">
+            <div id="equipment" class="item-list"></div>
+            <button class="add-row" data-add="equipment" type="button">Add Item</button>
+          </div>
+          <div class="tab-panel" data-panel="bodyFeatures">
+            <div id="bodyFeatures" class="item-list"></div>
+            <button class="add-row" data-add="bodyFeatures" type="button">Add Feature</button>
+          </div>
+          <div class="tab-panel" data-panel="experience">
+            <div id="experience" class="item-list"></div>
+            <button class="add-row" data-add="experience" type="button">Add Experience</button>
+          </div>
+          <div class="tab-panel" data-panel="advancements">
+            <div id="advancements" class="item-list"></div>
+            <button class="add-row" data-add="advancements" type="button">Add/Spend LF</button>
+          </div>
+        </section>
+
+        <section class="form-section">
+          <div class="section-heading">
+            <span>07</span>
+            <h2>Personal Features</h2>
+          </div>
+          <div class="grid two">
+            <label>Motto<input name="motto"></label>
+            <label>Languages<input name="languages"></label>
+            <label>Allies<input name="allies"></label>
+            <label>Enemies<input name="enemies"></label>
+          </div>
+          <label>Morale Weakness<textarea name="moraleWeakness" rows="3"></textarea></label>
+          <label>Special Features<textarea name="specialFeatures" rows="3"></textarea></label>
+          <label>Notes<textarea name="notes" rows="4"></textarea></label>
+        </section>
+      </form>
+    </main>
+
+    <article id="printSheet" class="print-sheet" aria-label="Printable character sheet">
+      <header class="sheet-title">
+        <h1>Transformers</h1>
+        <div class="sheet-line"><span>Name</span><strong id="sheetName"></strong></div>
+        <div class="sheet-line"><span>Affiliation</span><strong id="sheetAffiliation"></strong></div>
+        <div class="sheet-line"><span>Function</span><strong id="sheetFunction"></strong></div>
+      </header>
+
+      <section class="sheet-structure">
+        <h2>Structural Points</h2>
+        <div class="sheet-triple">
+          <div><span>Major</span><strong id="sheetMajor"></strong></div>
+          <div><span>Moderate</span><strong id="sheetModerate"></strong></div>
+          <div><span>Minor</span><strong id="sheetMinor"></strong></div>
+        </div>
+        <div id="sheetAdjustedStructure" class="sheet-adjusted-structure"></div>
+        <h2>Energon</h2>
+        <div class="sheet-triple">
+          <div><span>Maximum</span><strong id="sheetMaxEnergon"></strong></div>
+          <div><span>Normal</span><strong id="sheetNormalEnergon"></strong></div>
+          <div><span>Current</span><strong></strong></div>
+        </div>
+      </section>
+
+      <section class="sheet-grid">
+        <div class="sheet-panel sheet-stats">
+          <h2>Core</h2>
+          <div><span>INT</span><strong id="sheetIntelligence"></strong></div>
+          <div><span>W.PWR</span><strong id="sheetWillpower"></strong></div>
+          <div><span>MOR</span><strong id="sheetMorale"></strong></div>
+          <div><span>STR</span><strong id="sheetStrengthClass"></strong></div>
+          <div><span>Size</span><strong id="sheetSizeClass"></strong></div>
+          <div><span>Burn</span><strong id="sheetBurn"></strong></div>
+          <div><span>Close</span><strong id="sheetCloseCombat"></strong></div>
+          <div><span>Ranged</span><strong id="sheetRangedCombat"></strong></div>
+          <div><span>Lifeforce</span><strong id="sheetLifeforce"></strong></div>
+          <div><span>Mech</span><strong id="sheetMechanic"></strong></div>
+          <div><span>Glory</span><strong id="sheetGlory"></strong></div>
+          <div><span>Popularity</span><strong></strong></div>
+        </div>
+
+        <div class="sheet-panel">
+          <h2>Bonuses</h2>
+          <div id="sheetBonuses" class="sheet-lines"></div>
+          <h2>Minuses / Weaknesses</h2>
+          <div id="sheetMinuses" class="sheet-lines compact"></div>
+        </div>
+
+        <div class="sheet-panel">
+          <h2>Transformations / Modes</h2>
+          <div id="sheetTransformations" class="sheet-lines"></div>
+        </div>
+      </section>
+
+      <section class="sheet-wide">
+        <h2>Powers <small>C : M : E</small></h2>
+        <div id="sheetPowers" class="sheet-lines two-col"></div>
+      </section>
+
+      <section class="sheet-grid bottom">
+        <div class="sheet-panel">
+          <h2>Weapons <small>C : M</small></h2>
+          <div id="sheetWeapons" class="sheet-lines"></div>
+        </div>
+        <div class="sheet-panel">
+          <h2>Armors <small>C : M</small></h2>
+          <div id="sheetArmors" class="sheet-lines"></div>
+        </div>
+      </section>
+
+      <section class="sheet-grid bottom">
+        <div class="sheet-panel personal">
+          <h2>Personal Features</h2>
+          <div class="sheet-line"><span>Motto</span><strong id="sheetMotto"></strong></div>
+          <div class="sheet-line"><span>Languages Known</span><strong id="sheetLanguages"></strong></div>
+          <div class="sheet-line"><span>Allies</span><strong id="sheetAllies"></strong></div>
+          <div class="sheet-line"><span>Enemies</span><strong id="sheetEnemies"></strong></div>
+          <div class="sheet-line"><span>Moral Weaknesses</span><strong id="sheetMoraleWeakness"></strong></div>
+          <div class="sheet-line"><span>Special Features</span><strong id="sheetSpecialFeatures"></strong></div>
+        </div>
+        <div class="sheet-panel">
+          <h2>Extra Equipment or Items</h2>
+          <div id="sheetEquipment" class="sheet-lines"></div>
+        </div>
+      </section>
+    </article>
+
+    <datalist id="affiliations">
+      <option value="Autobot"></option>
+      <option value="Decepticon"></option>
+      <option value="Neutral"></option>
+      <option value="Quintesson"></option>
+    </datalist>
+    <datalist id="races">
+      <option value="Cybertronian"></option>
+      <option value="Junkion"></option>
+      <option value="Lithonian"></option>
+      <option value="Sharkticon"></option>
+      <option value="Terran"></option>
+    </datalist>
+
+    <template id="rowTemplate">
+      <article class="row-card">
+        <div class="row-fields"></div>
+        <div class="row-actions">
+          <button class="icon-button remove-row" type="button" title="Remove row" aria-label="Remove row">x</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

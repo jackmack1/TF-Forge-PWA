@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Character Forge robot badge">
+  <rect width="512" height="512" rx="88" fill="#11181d"/>
+  <path d="M92 98h328l42 82-44 232-82 36-80-72-80 72-82-36-44-232 42-82z" fill="#d13c32"/>
+  <path d="M126 138h260l28 54-30 168-48 22-80-78-80 78-48-22-30-168 28-54z" fill="#f7f4eb"/>
+  <path d="M154 170h204l19 37-21 98-55-25-45-92-45 92-55 25-21-98 19-37z" fill="#172025"/>
+  <path d="M169 213h68l-14 54h-44l-10-54zm106 0h68l-10 54h-44l-14-54z" fill="#24817d"/>
+  <path d="M224 301h64l34 48-66 58-66-58 34-48z" fill="#11181d"/>
+  <path d="M238 326h36l-18 34-18-34z" fill="#d13c32"/>
+  <path d="M118 110l42-42h192l42 42H118z" fill="#24817d"/>
+</svg>
