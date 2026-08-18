@@ -569,6 +569,7 @@ const STORAGE_KEY = "tf-character-forge-v1";
 const CHARACTER_SCHEMA_VERSION = 22;
 const form = document.querySelector("#characterForm");
 const rowTemplate = document.querySelector("#rowTemplate");
+const storageNotice = document.querySelector("#storageNotice");
 let state = defaultCharacter();
 let saved = loadSaved();
 
@@ -627,10 +628,25 @@ function defaultCharacter() {
 
 function loadSaved() {
   try {
-    return (JSON.parse(localStorage.getItem(STORAGE_KEY)) || []).map((character) => hydrateCharacter(character));
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    if (!Array.isArray(stored)) throw new Error("Saved character list is not an array.");
+    return stored.map((character) => hydrateCharacter(character));
   } catch {
+    showStorageNotice("Saved characters could not be loaded from this browser. Import a JSON backup if you have one.");
     return [];
   }
+}
+
+function showStorageNotice(message) {
+  if (!storageNotice) return;
+  storageNotice.textContent = message;
+  storageNotice.hidden = false;
+}
+
+function clearStorageNotice() {
+  if (!storageNotice) return;
+  storageNotice.textContent = "";
+  storageNotice.hidden = true;
 }
 
 function hydrateCharacter(character, options = {}) {
@@ -683,7 +699,14 @@ function normalizeArmorPartOwnership() {
 }
 
 function persistSaved() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    clearStorageNotice();
+    return true;
+  } catch {
+    showStorageNotice("This browser could not save locally. Export JSON now to keep this character backed up.");
+    return false;
+  }
 }
 
 function field(name) {
@@ -5324,8 +5347,11 @@ function renderSaved() {
     remove.type = "button";
     remove.textContent = "Delete";
     remove.addEventListener("click", () => {
+      const previousSaved = saved;
       saved = saved.filter((entry) => entry.id !== character.id);
-      persistSaved();
+      if (!persistSaved()) {
+        saved = previousSaved;
+      }
       renderSaved();
     });
     actions.append(load, remove);
@@ -5340,13 +5366,16 @@ function saveCurrent() {
   refreshCreationSnapshotForSave();
   state.schemaVersion = CHARACTER_SCHEMA_VERSION;
   state.updatedAt = new Date().toISOString();
+  const previousSaved = saved;
   const index = saved.findIndex((entry) => entry.id === state.id);
   if (index >= 0) {
     saved[index] = structuredClone(state);
   } else {
     saved.unshift(structuredClone(state));
   }
-  persistSaved();
+  if (!persistSaved()) {
+    saved = previousSaved;
+  }
   renderSaved();
 }
 

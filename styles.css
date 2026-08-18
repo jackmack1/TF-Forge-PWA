@@ -145,6 +145,15 @@ h3 {
   line-height: 1.25;
 }
 
+.storage-notice {
+  border-left: 4px solid var(--warn);
+  background: #fff5e8;
+  color: var(--ink);
+  padding: 9px 10px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
 .shell {
   display: grid;
   grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
