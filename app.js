@@ -1258,6 +1258,7 @@ function render(fillForm = true, forceLists = false) {
   renderTotals();
   renderSaved();
   updateCreationLockControls();
+  updateAdvancementTabVisibility();
   installNumberSpinners();
 }
 
@@ -1267,6 +1268,10 @@ function creationSpendingLocked() {
 
 function advancementModeActive(character = state) {
   return Boolean(character.characterCompleted && character.advancementUnlocked);
+}
+
+function advancementTabVisible(character = state) {
+  return advancementModeActive(character);
 }
 
 function creationEditingLocked() {
@@ -1302,6 +1307,17 @@ function updateCreationLockControls() {
   document.querySelectorAll("[data-add]").forEach((button) => {
     if (button.dataset.add !== "advancements") button.disabled = locked;
   });
+}
+
+function updateAdvancementTabVisibility() {
+  const visible = advancementTabVisible();
+  const tab = document.querySelector('[data-tab="advancements"]');
+  const panel = document.querySelector('[data-panel="advancements"]');
+  if (tab) tab.hidden = !visible;
+  if (panel) panel.hidden = !visible;
+  if (!visible && tab?.classList.contains("active")) {
+    setTab("powers");
+  }
 }
 
 function installNumberSpinners(root = document) {
@@ -4814,10 +4830,10 @@ function unlockAdvancement(shouldRender = true) {
   if (!state.characterCompleted) return;
   collectRows();
   state.advancementUnlocked = true;
-  state.rerollsUsed = startingRerolls();
-  state.glory = 1;
-  field("rerollsUsed").value = state.rerollsUsed;
-  field("glory").value = state.glory;
+  state.rerollsUsed = Math.min(startingRerolls(), numberValue(state.rerollsUsed));
+  state.glory = Math.max(1, 1 + rerollsRemaining());
+  if (form?.elements?.rerollsUsed) form.elements.rerollsUsed.value = state.rerollsUsed;
+  if (form?.elements?.glory) form.elements.glory.value = state.glory;
   if (shouldRender) render(true, true);
 }
 
@@ -5435,8 +5451,10 @@ if (window.__TF_CHARACTER_FORGE_TEST_MODE__) {
     sheetSpecialFeaturesText,
     creationSpendingLocked,
     advancementModeActive,
+    advancementTabVisible,
     creationEditingLocked,
     hasPurchasedAdvancements,
+    unlockAdvancement,
     advancementTargetOptionsForItem,
     armorSheetText,
     powerSheetText,
