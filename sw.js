@@ -1,4 +1,4 @@
-const CACHE_NAME = "tf-character-forge-pages-v110";
+const CACHE_NAME = "tf-character-forge-pages-v111";
 const ASSETS = [
   "./",
   "./index.html",
