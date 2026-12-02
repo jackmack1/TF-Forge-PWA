@@ -545,7 +545,7 @@ const RULES = {
     ["Power Percentage Point", "25 Lifeforce; 100 over 75%", 25, "manual", 99],
     ["Power Range Increase (1 Area)", "200 Lifeforce", 200, "perPoint", 99],
     ["Removing a Moral Weakness", "300 Lifeforce", 300, "flat", 1],
-    ["Ship Experience", "100 Lifeforce per Level", 100, "perPoint", 99],
+    ["Ship Experience", "100 Lifeforce per Level; maximum total level 4", 100, "perPoint", 4],
     ["Standard Bonus Increase", "350 LF; every 5 is +150", 350, "manual", 99],
     ["Standard Minus Modification", "300 Lifeforce", 300, "perPoint", 99],
     ["Superior Bonus Increase", "600 LF; every 5 is +200", 600, "manual", 99],
@@ -655,17 +655,19 @@ function hydrateCharacter(character, options = {}) {
   const hydrated = { ...base, ...loaded };
   hydrated.id = options.newId ? crypto.randomUUID() : loaded.id || base.id;
   hydrated.schemaVersion = CHARACTER_SCHEMA_VERSION;
-  hydrated.lifeforce = numberValue(loaded.lifeforce) || 100;
+  hydrated.lifeforce = loaded.lifeforce == null ? 100 : numberValue(loaded.lifeforce);
+  validateCampaign(hydrated);
+  if (hydrated.campaign) hydrated.rerollsUsed = 0;
   hydrated.extraCpEnabled = Boolean(loaded.extraCpEnabled);
   hydrated.extraCreationPoints = hydrated.extraCpEnabled ? numberValue(loaded.extraCreationPoints) : 0;
 
   ["transformations", "bonuses", "minuses", "powers", "powerApplications", "armors", "armorApplications", "shields", "weapons", "equipment", "bodyFeatures", "structuralComponents", "experience", "advancements"].forEach((key) => {
     hydrated[key] = Array.isArray(loaded[key]) ? loaded[key].map((item) => ({ ...item })) : base[key];
   });
-  hydrated.advancementUnlocked = hasPurchasedAdvancements(hydrated);
+  hydrated.advancementUnlocked = Boolean(hydrated.campaign) || hasPurchasedAdvancements(hydrated);
   hydrated.creationSnapshot = loaded.creationSnapshot && typeof loaded.creationSnapshot === "object" ? structuredClone(loaded.creationSnapshot) : null;
 
-  return recalculateCharacterState(hydrated);
+  return prepareFinalizedAdvancement(recalculateCharacterState(hydrated));
 }
 
 function characterNeedsMigrationWarning(character) {
@@ -745,11 +747,6 @@ function setup() {
   document.querySelector("#exportCharacter").addEventListener("click", exportCurrent);
   document.querySelector("#importCharacter").addEventListener("change", importCharacter);
   document.querySelector("#convertCpToLf").addEventListener("click", convertRemainingCpToLf);
-  document.querySelector("#addAdvancement").addEventListener("click", () => {
-    unlockAdvancement(false);
-    setTab("advancements");
-    addRow("advancements");
-  });
   document.querySelector("#characterCompleted").addEventListener("change", () => {
     state.characterCompleted = document.querySelector("#characterCompleted").checked;
     collectRows();
@@ -897,6 +894,9 @@ function collectRows() {
 function preserveAdvancementMeta(row, values) {
   const previous = state.advancements?.[numberValue(row.dataset.index)];
   if (!previous) return;
+  if (previous.campaignPaidLf !== undefined) values.campaignPaidLf = previous.campaignPaidLf;
+  values.additionalRerollsUsed = numberValue(previous.additionalRerollsUsed);
+  values.additionalRerollsAbandoned = Boolean(previous.additionalRerollsAbandoned);
   values.applied = Boolean(previous.applied);
   values.purchased = Boolean(previous.purchased);
   values.effectId = previous.effectId || "";
@@ -1242,6 +1242,9 @@ function purchaseClassAllowed(sizeClass) {
 }
 
 function render(fillForm = true, forceLists = false) {
+  document.querySelectorAll("[data-finalize-disabled]").forEach(control => { control.disabled = false; delete control.dataset.finalizeDisabled; });
+  prepareFinalizedAdvancement(state);
+  if (state.campaign) { state.characterCompleted = true; state.advancementUnlocked = true; state.rerollsUsed = 0; }
   normalizeStateLists();
   if (fillForm) {
     Object.keys(state).forEach((key) => {
@@ -1260,6 +1263,8 @@ function render(fillForm = true, forceLists = false) {
   updateCreationLockControls();
   updateAdvancementTabVisibility();
   installNumberSpinners();
+  renderCampaign();
+  renderFinalization();
 }
 
 function creationSpendingLocked() {
@@ -1709,6 +1714,7 @@ function renderRows(forceLists = false) {
     inputSpec("target", "Target", "select", advancementTargetOptionsForItem),
     inputSpec("amount", "Amount", "number"),
     inputSpec("restriction", "Rule", "text"),
+    inputSpec("additionalRerolls", "Additional Rerolls (75 LF each)", "select", [["None", undefined, "0"], ["1 (+75 LF)", undefined, "1"], ["2 (+150 LF)", undefined, "2"], ["3 (+225 LF)", undefined, "3"]]),
     inputSpec("lfCost", "LF Cost", "number")
   ], false, forceLists);
   renderStructuralComponents();
@@ -2679,6 +2685,12 @@ function normalizeAdvancement(values) {
   values.effectId = values.effectId || crypto.randomUUID();
   const amount = normalizedAdvancementAmount(item, values);
   values.amount = amount;
+  values.additionalRerolls = item.name === "New Power" ? Math.max(0, Math.min(3, Math.floor(numberValue(values.additionalRerolls)))) : 0;
+  values.additionalRerollsUsed = Math.max(0, Math.min(values.additionalRerolls, Math.floor(numberValue(values.additionalRerollsUsed))));
+  if (values.purchased && Number.isSafeInteger(values.campaignPaidLf) && values.campaignPaidLf >= 0) {
+    values.lfCost = values.campaignPaidLf;
+    return;
+  }
   if (item.name === "Access Bonus (Mode)") {
     values.lfCost = Math.ceil(bonusTargetCreationCost(values.target) * 0.5);
   } else if (item.name === "Combat Level (Across)") {
@@ -2696,13 +2708,14 @@ function normalizeAdvancement(values) {
   } else if (item.costType === "flat") {
     values.lfCost = item.cost;
   } else if (item.costType === "perPoint") {
-    values.lfCost = item.cost * amount;
+    values.lfCost = item.cost * amount + values.additionalRerolls * 75;
   } else {
     values.lfCost = Math.max(0, numberValue(values.lfCost) || item.cost || 0);
   }
 }
 
 function normalizedAdvancementAmount(item, values) {
+  if (item.name === "Ship Experience" && values.purchased) return Math.max(1, Math.floor(numberValue(values.amount) || 1));
   if (item.costType === "flat") return 1;
   if (isBonusIncreaseAdvancement(item.name)) {
     return Math.max(1, Math.min(item.max || 99, numberValue(values.amount) || 1));
@@ -2832,6 +2845,7 @@ function updateExperienceRowCost(row) {
 }
 
 function updateAdvancementRowCost(row) {
+  setRowFieldHidden(row, "additionalRerolls", row.querySelector('[data-field="name"]').value !== "New Power");
   const values = readRowValues(row, "advancements");
   applyNumberLimitsToRow(row, "advancements", values);
   for (const [key, value] of Object.entries(values)) {
@@ -3974,6 +3988,7 @@ function buildRow(type, specs, item, index, canRoll = false) {
   row.querySelector(".remove-row").addEventListener("click", () => {
     document.activeElement?.blur();
     const removed = state[type][index];
+    if (state.campaign && type === "advancements" && removed?.purchased) { alert("Purchased campaign upgrades are retained to preserve the LF ledger."); return; }
     state[type].splice(index, 1);
     if (type === "advancements" && removed?.purchased) {
       if (!hasPurchasedAdvancements(state) && state.creationSnapshot) {
@@ -3984,6 +3999,7 @@ function buildRow(type, specs, item, index, canRoll = false) {
     }
     render(false, true);
   });
+  if (type === "advancements") setRowFieldHidden(row, "additionalRerolls", item.name !== "New Power");
   applyAdvancementPurchaseControls(row, type, item, index);
   applyCreationRowLock(row, type, item);
   if (["powers", "powerApplications", "armors", "armorApplications", "shields", "weapons"].includes(type)) {
@@ -4005,19 +4021,28 @@ function applyAdvancementPurchaseControls(row, type, item, index) {
   purchase.type = "button";
   purchase.className = item.purchased ? "purchase-advancement purchased" : "purchase-advancement";
   purchase.textContent = item.purchased ? "Purchased" : "Purchase";
-  purchase.disabled = Boolean(item.purchased);
+  purchase.disabled = Boolean(item.purchased) || (item.name === "Ship Experience" && experienceAmount("Ship Experience") >= 4);
+  if (!item.purchased && item.name === "Ship Experience" && experienceAmount("Ship Experience") >= 4) purchase.title = "Ship Experience is already at the maximum level of 4.";
   purchase.addEventListener("click", () => {
     collectRows();
     if (!state.advancements?.[index]) return;
+    if (!campaignBeforePurchase(state.advancements[index])) return;
     if (!state.creationSnapshot || !hasPurchasedAdvancements(state)) {
       state.creationSnapshot = createCreationSnapshot();
     }
     unlockAdvancement(false);
     state.advancements[index].purchased = true;
+    if (state.campaign) {
+      const item = state.advancements[index];
+      item.campaignPaidLf = numberValue(item.lfCost);
+      campaignRecord("Standard purchase", -numberValue(item.lfCost), item.name, `${item.target || ""}; amount ${item.amount}${item.additionalRerolls ? `; ${item.additionalRerolls} power-only rerolls (${item.additionalRerolls * 75} LF included)` : ""}`);
+    }
     render(true, true);
+    if (state.campaign) saveCurrent();
   });
   actions.append(purchase);
   if (!item.purchased) return;
+  if (state.campaign) row.querySelector(".remove-row").disabled = true;
   row.querySelectorAll("[data-field]").forEach((input) => {
     input.disabled = true;
     if (input.type === "number") input.dataset.spinner = "false";
@@ -4140,6 +4165,7 @@ function structuralComponentMeta(component) {
 }
 
 function rollStructuralComponent(index) {
+  if (state.finalizedAt) return;
   collectRows();
   reconcileStructuralComponents();
   if (!rollGateOpen()) return;
@@ -4507,7 +4533,7 @@ function setRowFieldHidden(row, fieldName, hidden) {
 }
 
 function refreshRowRollControls(row, type, index, canRoll, values = readRowValues(row, type)) {
-  row.querySelectorAll(".roll-status, .roll-button").forEach((element) => element.remove());
+  row.querySelectorAll(".roll-status, .roll-button, .abandon-rerolls").forEach((element) => element.remove());
   if (!canRoll) return;
   const removeButton = row.querySelector(".remove-row");
   if (!removeButton) return;
@@ -4518,6 +4544,16 @@ function refreshRowRollControls(row, type, index, canRoll, values = readRowValue
     status.textContent = values.rollResult ? `Result: ${values.rollResult}` : "Not rolled";
     actionContainer.insertBefore(status, removeButton);
   }
+  if (type === "powers" && powerRerollsRemaining(values) > 0) {
+    const abandon = document.createElement("button");
+    abandon.type = "button";
+    abandon.className = "abandon-rerolls";
+    abandon.textContent = "Abandon Additional Rerolls";
+    abandon.title = "Keep the current result and forfeit unused rerolls without an LF refund.";
+    abandon.disabled = finalizedPowerLocked(values);
+    abandon.onclick = () => abandonPowerRerolls(index);
+    actionContainer.insertBefore(abandon, removeButton);
+  }
   if (rollIsRequired(type, values, index)) {
     actionContainer.insertBefore(buildRollButton(type, values, index), removeButton);
   }
@@ -4526,27 +4562,49 @@ function refreshRowRollControls(row, type, index, canRoll, values = readRowValue
 function buildRollButton(type, item, index) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = rollButtonClass(item);
-  button.textContent = rollButtonLabel(item);
-  button.title = rollButtonTitle(item);
-  button.disabled = rollButtonDisabled(item);
+  button.className = rollButtonClass(item, type);
+  button.textContent = rollButtonLabel(item, type);
+  button.title = rollButtonTitle(item, type);
+  button.disabled = rollButtonDisabled(item, type);
   button.addEventListener("click", () => rollItem(type, index));
   return button;
 }
 
-function rollButtonClass(item) {
+function powerRerollPurchase(item) {
+  if (!item?.advancementPurchased || !item.advancementSource) return null;
+  return (state.advancements || []).find(purchase => purchase.purchased && purchase.name === "New Power" && purchase.effectId === item.advancementSource) || null;
+}
+
+function powerRerollsRemaining(item) {
+  const purchase = powerRerollPurchase(item);
+  return purchase && !purchase.additionalRerollsAbandoned ? Math.max(0, numberValue(purchase.additionalRerolls) - numberValue(purchase.additionalRerollsUsed)) : 0;
+}
+
+function canUsePowerReroll(type, item) {
+  return type === "powers" && state.characterCompleted && item?.rolled && powerRerollsRemaining(item) > 0;
+}
+
+function rollButtonClass(item, type) {
+  if (canUsePowerReroll(type, item)) return "roll-button rolled";
   if (item.rolled && rerollsRemaining() <= 0) return "roll-button spent";
   if (item.rolled) return "roll-button rolled";
   return "roll-button";
 }
 
-function rollButtonLabel(item) {
+function rollButtonLabel(item, type) {
+  if (canUsePowerReroll(type, item)) return `Reroll (${powerRerollsRemaining(item)} for this power)`;
   if (item.rolled && rerollsRemaining() <= 0) return "Locked";
   if (item.rolled) return "Reroll";
   return "Roll";
 }
 
-function rollButtonTitle(item) {
+function initialAdvancementPowerRoll(type, item) {
+  return type === "powers" && Boolean(state.characterCompleted && item?.advancementPurchased && !item.rolled);
+}
+
+function rollButtonTitle(item, type) {
+  if (canUsePowerReroll(type, item)) return "Spend one purchased reroll for this power only.";
+  if (initialAdvancementPowerRoll(type, item)) return "Roll this LF-purchased power. Its first roll does not spend a reroll.";
   const blocker = rollGateBlocker();
   if (blocker) return blocker;
   if (!item.rolled) return "Roll this creation value.";
@@ -4555,7 +4613,10 @@ function rollButtonTitle(item) {
   return "Reroll this value and spend 1 reroll.";
 }
 
-function rollButtonDisabled(item) {
+function rollButtonDisabled(item, type) {
+  if (state.finalizedAt && (type !== "powers" || finalizedPowerLocked(item))) return true;
+  if (canUsePowerReroll(type, item)) return false;
+  if (initialAdvancementPowerRoll(type, item)) return false;
   if (!rollGateOpen()) return true;
   if (!item.rolled) return false;
   return !buildIsComplete() || rerollsRemaining() <= 0;
@@ -4572,11 +4633,13 @@ function rollIsRequired(type, item, index) {
 }
 
 function rollItem(type, index) {
+  if (state.finalizedAt && (type !== "powers" || finalizedPowerLocked(state.powers?.[index]))) return;
   collectRows();
-  if (!rollGateOpen()) return;
-  const item = state[type][index];
+  const item = state[type]?.[index];
+  const usePowerReroll = canUsePowerReroll(type, item);
+  if (!item || (!initialAdvancementPowerRoll(type, item) && !usePowerReroll && !rollGateOpen())) return;
   const alreadyRolled = Boolean(item.rolled);
-  if (alreadyRolled) {
+  if (alreadyRolled && !usePowerReroll) {
     if (!buildIsComplete() || rerollsRemaining() <= 0) return;
     state.rerollsUsed = Math.min(startingRerolls(), numberValue(state.rerollsUsed) + 1);
     state.glory = Math.max(1, 1 + rerollsRemaining());
@@ -4584,6 +4647,10 @@ function rollItem(type, index) {
 
   const result = type === "transformations" ? rollTransformation(index) : type === "weapons" ? rollWeapon(item) : type === "equipment" ? rollEquipment(item) : type === "bodyFeatures" ? rollBodyFeature(item) : type === "experience" ? rollExperience(item) : rollPower(item);
   if (!result) return;
+  if (usePowerReroll) {
+    const purchase = powerRerollPurchase(item);
+    purchase.additionalRerollsUsed = numberValue(purchase.additionalRerollsUsed) + 1;
+  }
   item.rolled = true;
   item.rollResult = result.label;
   if (result.percent !== undefined) {
@@ -4598,6 +4665,7 @@ function rollItem(type, index) {
   field("glory").value = state.glory;
   document.activeElement?.blur();
   render();
+  if (state.campaign) saveCurrent();
 }
 
 function rollTransformation(index) {
@@ -4803,6 +4871,7 @@ function refreshPowerApplicationPicker(row, level) {
 }
 
 function addRow(type) {
+  if (state.finalizedAt && type !== "advancements") return;
   if (type === "advancements" && !state.characterCompleted) return;
   if (type !== "advancements" && creationEditingLocked()) return;
   collectRows();
@@ -4831,7 +4900,7 @@ function unlockAdvancement(shouldRender = true) {
   collectRows();
   state.advancementUnlocked = true;
   state.rerollsUsed = Math.min(startingRerolls(), numberValue(state.rerollsUsed));
-  state.glory = Math.max(1, 1 + rerollsRemaining());
+  if (!state.campaign) state.glory = Math.max(1, 1 + rerollsRemaining());
   if (form?.elements?.rerollsUsed) form.elements.rerollsUsed.value = state.rerollsUsed;
   if (form?.elements?.glory) form.elements.glory.value = state.glory;
   if (shouldRender) render(true, true);
@@ -4973,10 +5042,11 @@ function experienceLifeforce() {
 function advancementLifeforceSpent() {
   return (state.advancements || [])
     .filter((item) => item.purchased)
-    .reduce((sum, item) => sum + numberValue(item.lfCost), 0);
+    .reduce((sum, item) => sum + numberValue(item.lfCost), 0) + campaignCustomSpent();
 }
 
 function startingRerolls() {
+  if (state.campaign) return 0;
   return 3 + experienceAmount("Reroll");
 }
 
@@ -5020,7 +5090,6 @@ function renderTotals() {
   markStructuralLimit("minor", state.minor, calc.structureMax?.[2]);
   document.querySelector("#warningCount").textContent = calc.warnings.length;
   document.querySelector("#convertCpToLf").disabled = lfMode || calc.remaining <= 0 || additionalLifeforceCpAvailable() <= 0;
-  document.querySelector("#addAdvancement").disabled = !state.characterCompleted;
   document.querySelectorAll('[data-add="advancements"]').forEach((button) => {
     button.disabled = !state.characterCompleted;
   });
@@ -5061,6 +5130,7 @@ function renderPrintSheet() {
   set("sheetLifeforce", calc.lifeforceTotal);
   set("sheetMechanic", `${calc.mechanic}%`);
   set("sheetGlory", state.glory);
+  set("sheetPopularity", state.popularity ?? "");
   set("sheetMotto", state.motto);
   set("sheetLanguages", languagesSheetText(calc));
   set("sheetAllies", state.allies);
@@ -5071,7 +5141,8 @@ function renderPrintSheet() {
 
   fillSheetLines("sheetBonuses", state.bonuses, bonusSheetText, 6);
   fillSheetLines("sheetMinuses", state.minuses, minusSheetText, 3);
-  fillSheetLines("sheetTransformations", state.transformations, transformationSheetText, 10);
+  fillSheetLines("sheetTransformations", state.transformations, transformationSheetText, 7);
+  set("sheetShipExperience", calc.shipExperience);
   fillSheetLines("sheetPowers", [...(state.powers || []), ...(state.powerApplications || [])], powerSheetText, 30);
   fillSheetLines("sheetWeapons", state.weapons, weaponSheetText, 9);
   fillSheetLines("sheetArmors", [...(state.armors || []), ...(state.armorApplications || [])], armorSheetText, 9);
@@ -5079,8 +5150,7 @@ function renderPrintSheet() {
     ...(state.shields || []),
     ...(state.equipment || []),
     ...(state.bodyFeatures || []),
-    ...(state.experience || []),
-    ...(state.advancements || []).filter((item) => item.purchased).map((item) => ({ ...item, sheetType: "advancement" }))
+    ...(state.experience || []).filter(item => item.name !== "Ship Experience" && !item.advancementPurchased)
   ], equipmentSheetText, 12);
 }
 
@@ -5134,6 +5204,7 @@ function sheetStrengthClassText(calc) {
 function sheetSpecialFeaturesText() {
   return [
     String(state.specialFeatures || "").trim(),
+    ...(state.campaign?.items || []).filter(item => !item.removedAt).map(item => `${item.name} (${item.lfCost} LF): ${item.description || ""} ${item.effects || ""}`),
     splitDestroyedPartPenaltyText()
   ].filter(Boolean).join("; ");
 }
@@ -5286,7 +5357,8 @@ function appendSheetNotes(text, item) {
 function advancementSheetText(item) {
   const amount = numberValue(item.amount) > 1 ? ` x${item.amount}` : "";
   const target = item.target ? ` - ${item.target}` : "";
-  return `LF: ${item.name || "Advancement"}${amount}${target} (${numberValue(item.lfCost)} LF)`;
+  const rerolls = item.additionalRerolls ? `; power rerolls ${item.additionalRerollsAbandoned ? 0 : item.additionalRerolls - numberValue(item.additionalRerollsUsed)}/${item.additionalRerolls}${item.additionalRerollsAbandoned ? " (abandoned)" : ""}` : "";
+  return `LF: ${item.name || "Advancement"}${amount}${target} (${numberValue(item.lfCost)} LF)${rerolls}`;
 }
 
 function markStructuralLimit(name, value, max) {
@@ -5383,16 +5455,17 @@ function saveCurrent() {
   state.schemaVersion = CHARACTER_SCHEMA_VERSION;
   state.updatedAt = new Date().toISOString();
   const previousSaved = saved;
+  saved = [...saved];
   const index = saved.findIndex((entry) => entry.id === state.id);
   if (index >= 0) {
     saved[index] = structuredClone(state);
   } else {
     saved.unshift(structuredClone(state));
   }
-  if (!persistSaved()) {
-    saved = previousSaved;
-  }
+  const persisted = persistSaved();
+  if (!persisted) saved = previousSaved;
   renderSaved();
+  return persisted;
 }
 
 function startNew() {
@@ -5421,6 +5494,7 @@ function importCharacter(event) {
   reader.onload = () => {
     try {
       const imported = JSON.parse(reader.result);
+      if (!imported || Array.isArray(imported) || typeof imported !== "object" || typeof imported.name !== "string" || !Array.isArray(imported.transformations)) throw new Error("Not a Forge character");
       if (characterNeedsMigrationWarning(imported)) warnOlderCharacterLoad();
       state = hydrateCharacter(imported, { newId: true });
       render(true, true);
@@ -5442,6 +5516,8 @@ function escapeHtml(value) {
 
 if (window.__TF_CHARACTER_FORGE_TEST_MODE__) {
   window.tfForgeTest = {
+    rollButtonDisabled,
+    rollButtonTitle,
     defaultCharacter,
     hydrateCharacter,
     recalculateCharacterState,

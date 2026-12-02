@@ -980,3 +980,13 @@ textarea {
     gap: 4px;
   }
 }
+
+/* Post-game advancement */
+.campaign-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.campaign-grid label { display: grid; gap: 6px; }
+.campaign-scroll { overflow-x: auto; }
+#campaignPanel { margin-bottom: 18px; }
+#campaignPanel table { width: 100%; border-collapse: collapse; }
+#campaignPanel th, #campaignPanel td { text-align: left; padding: 10px; border-bottom: 1px solid #647078; vertical-align: top; overflow-wrap: anywhere; }
+#campaignPanel button { margin: 4px; }
+@media print { #campaignPanel { display: none; } }

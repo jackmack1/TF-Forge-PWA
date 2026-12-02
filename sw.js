@@ -1,9 +1,10 @@
-const CACHE_NAME = "tf-character-forge-pages-v111";
+const CACHE_NAME = "tf-character-forge-pages-v120-1.0.11";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./campaign.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
