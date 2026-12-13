@@ -1,0 +1,421 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#101822">
+<meta name="apple-mobile-web-app-title" content="TF Forge V2">
+<script defer src="./install.js"></script>
+<title>Forge V2 · Preview 4.10</title>
+<link rel="stylesheet" href="forge.css">
+<link rel="stylesheet" href="paper.css">
+<header>
+<a class="brand" href="#/identity"><svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#ffb259" d="M3 6h39l-6 9H13v5h19l-6 9H13v10H3z"/><path fill="#fe7540" d="M18 33h9l-9 7z"/></svg>FORGE <small>V2</small></a>
+<span class="edition">TF 8 &nbsp; / &nbsp; PREVIEW 4.10</span>
+<a href="#/review" id="miniBalance"></a><div id="quick"></div>
+</header>
+<nav aria-label="Character sections">
+<label class="mobile">Section<select id="sections"></select></label>
+<div id="links"></div>
+
+</nav>
+
+<div id="workspace">
+<section id="dashboard">
+<div class="signature"><div id="sigil" aria-hidden="true"></div><div><small id="stateTag">CREATION DRAFT</small><h1 id="heroName">New character</h1><span id="subline"></span></div></div>
+<div class="fuel"><a id="playLink" hidden href="#/play">Campaign</a><a id="balance" href="#/review"></a><meter id="fuelBar" min="0" max="1" value="0"></meter><span id="fuelText"></span></div>
+<div id="metrics"></div>
+</section>
+<p id="draftNotice" role="status"></p>
+<section id="roster">
+<h2>Character roster</h2>
+<p>Saved in this browser, separately from the quick draft. Save a copy to keep another version.</p>
+<label>Saved characters<select id="rosterList"></select></label>
+<div class="actions">
+<button id="newCharacter">New character</button>
+<button id="saveCopy">Save a copy</button>
+<button id="openCharacter">Open</button>
+<button id="updateCharacter">Update selected</button>
+<button id="removeCharacter">Remove selected</button>
+</div>
+<details class="transfer">
+<summary>Character files &amp; backups</summary>
+<p>Export the current form or back up the saved roster and quick draft. Imports add distinct characters to this browser. A backed-up quick draft becomes a roster entry.</p>
+<div class="actions">
+<button id="exportCharacter">Export current character</button>
+<button id="backupRoster">Back up roster</button>
+<button id="importFile">Import v2 file</button>
+<input type="file" id="filePicker" accept=".json,application/json" hidden>
+</div>
+</details>
+<p role="status" id="rosterStatus"></p>
+</section>
+<div id="editor"><form id="build">
+<section id="identity"><h2>Identity</h2>
+<div class="appearance">
+<div class="avatar" id="avatar"></div>
+<div>
+<label>Character portrait<input id="portraitInput" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button type="button" id="removePortrait">Remove portrait</button>
+<small id="portraitMessage" role="status"></small>
+</div>
+<div><label>Faction accent<input id="accentColor" type="color" value="#ffb360"></label>
+<button type="button" id="autoColor">Use faction color</button></div>
+</div>
+
+<fieldset>
+<label>Character name<input name="characterName" placeholder="Name" maxlength="100"></label>
+<label>Player<input name="player" maxlength="100"></label>
+<div><label>Faction<select id="factionChoice"><option value="">Choose faction</option><option>Autobot</option><option>Decepticon</option><option>Maximal</option><option>Predacon</option><option>Neutral</option><option value="other">Custom faction…</option></select></label>
+<label id="factionOther" hidden>Custom faction<input name="faction" maxlength="100"></label></div>
+<label>Function<input name="role" maxlength="100"></label>
+<div><label>Race<select id="raceChoice"><option value="">Choose race</option><option>Cybertronian</option><option>Junkion</option><option>Lithonian</option><option>Sharkticon</option><option>Terran</option><option value="other">Custom race…</option></select></label>
+<label id="raceOther" hidden>Custom race<input name="race" maxlength="100"></label></div>
+<label>Gender<input name="gender" maxlength="100"></label>
+<label>Moral weakness<input name="weakness" maxlength="100"></label>
+</fieldset>
+<h3>Mental attributes</h3>
+<p>Allocate 9 free points. Each extra point costs 250 LF. Each attribute starts at 1 and caps at 5.</p>
+<fieldset><label>Intelligence<input name="intelligence"></label><label>Morale<input name="morale"></label><label>Willpower<input name="willpower"></label></fieldset>
+<p id="mind"></p>
+</section><section id="combat">
+<h2>Campaign combat levels</h2>
+<p>Changing the grant starts an even split. Close gets the odd level. Adjust either share to move levels between them.</p>
+<fieldset>
+<label>Campaign grant<select id="grantPicker" aria-label="Campaign granted combat levels"></select></label>
+<label id="customGrant" hidden>Custom grant<input name="grant"></label>
+<label>Free Close<input name="freeClose"></label>
+<label>Free Ranged<input name="freeRanged"></label>
+</fieldset>
+<fieldset>
+<label>Buy Close · max 5<input name="paidClose"></label>
+<label>Buy Ranged · max 5<input name="paidRanged"></label>
+</fieldset>
+<div class="readout" id="combatSummary" aria-live="polite"></div>
+</section>
+<section id="dualPanel"><h2>Dual Personality</h2>
+<label class="toggle"><input name="dual" type="checkbox"> Enable second personality · 400 LF</label>
+<section id="secondPanel" hidden>
+<p>Both personalities receive the full campaign grant. All purchases use the same LF balance.</p>
+<fieldset>
+<label>Name<input name="secondName" maxlength="100"></label>
+<label>Intelligence<input name="secondInt"></label>
+<label>Morale<input name="secondMorale"></label>
+<label>Willpower<input name="secondWill"></label>
+</fieldset>
+<fieldset>
+<label>Free Close<input name="secondClose"></label>
+<label>Free Ranged<input name="secondRanged"></label>
+<label>Buy Close<input name="secondPaidClose"></label>
+<label>Buy Ranged<input name="secondPaidRanged"></label>
+</fieldset>
+<fieldset><label>Mechanic increase<input name="secondMechanic"></label>
+<label>Normal takeover % from 2d10<input name="takeover"></label></fieldset>
+<div class="readout" id="secondSummary"></div>
+</section>
+</section><section id="program"><h2>Programming &amp; Glory</h2>
+<p>Three rerolls are free. Power and Take-In rerolls are counted automatically. Enter only rerolls used elsewhere. Each unused reroll adds one Glory to the starting point.</p>
+<fieldset>
+<label>Extra rerolls · 150 LF<input name="paidRerolls"></label>
+<label>Other rerolls used<input name="usedRerolls"></label>
+<label>Languages · 50 LF<input name="languages"></label>
+<label>Ship XP · 50 LF<input name="ship"></label>
+<label>Burn points · 65 LF<input name="burn"></label>
+</fieldset>
+<div class="readout" id="glorySummary"></div>
+<fieldset>
+<label>Mechanic increase<input name="mechanic"></label>
+<label>Impression · 65 LF<input name="impression"></label>
+</fieldset>
+<label class="toggle"><input name="noWeakness" type="checkbox"> No Moral Weakness · 150 LF</label>
+<p id="extraSummary"></p>
+
+</section><section id="stats"><h2>Class &amp; Structure</h2><p>Changing class recalls the selected budget and stats. All classes share purchases and credits.</p>
+<fieldset><label>Robot class<select name="size"><option>1<option>2<option selected>3<option>4</select></label>
+<label>Budget<input name="budget"></label><label>Other purchases<input name="other"></label><label>Other credits<input name="credits"></label></fieldset>
+<h3>Structural stats</h3>
+<fieldset><label>Major · 12 LF<input name="major"></label><label>Moderate · 4 LF<input name="moderate"></label><label>Minor · 4 LF<input name="minor"></label></fieldset>
+
+
+<h3>Transformations</h3>
+<label for="mode">Transformation type and cost</label>
+<div class="pick"><select aria-label="Transformation" id="mode"></select><button type="button" id="addMode">Add transformation</button></div>
+<p id="modeNotice" role="status" aria-live="polite"></p>
+<div id="modeOrder"></div>
+<h3>Starting ratings</h3>
+<div class="pick"><select id="modeRoll" aria-label="Starting transformation roll"></select><button type="button" id="rollMode">Roll d10</button></div>
+<p>You can add modes before rolling. The first mode gets 80% plus the roll. Each later mode starts 5 points lower. Moving a mode keeps its purchased increases.</p>
+</section>
+<section id="mods"><h2>Bonuses &amp; Minuses</h2>
+<p>Enter a signed value such as 4 or −2. The highest Bonus for each action costs full price. Additional modes cost half. Only the first five Minus points earn credit across all modes, counting manual entries first.</p>
+<fieldset><label>Action<select id="action"></select></label><label>Mode<select id="modMode"></select></label><label>Points<input type="number" id="points" value="1"></label></fieldset>
+<fieldset id="customFields" hidden>
+<label>Custom action<input id="customAction" maxlength="60"></label>
+<label>GM-approved tier<select id="customTier"><option value="0">Lower</option><option value="1">Standard</option><option value="2">Superior</option></select></label>
+</fieldset>
+<label>Condition (optional)<input id="condition" maxlength="100" placeholder="For example, while underwater"></label>
+<button type="button" id="addMod">Add modifier</button>
+<p id="modError" role="alert"></p>
+<div id="modRows"></div>
+<h3>Manual Minus credits</h3><p>Enter only points not already listed above.</p>
+<fieldset><label>Lower · 65 LF<input name="lower"></label><label>Standard · 150 LF<input name="standard"></label><label>Superior · 250 LF<input name="superior"></label></fieldset>
+
+</section></form><section id="shop">
+<h2>Powers, armor &amp; equipment</h2><a href="#/weapons">Purchase weapons →</a>
+<p><a href="#/stats">Add a transformation</a> to unlock additional mode targets. Choose robot class or +1 Class separately for each power and armor purchase.</p><p>Choose modes or individual parts for powers and armor. Select only modes for equipment. Add Headmaster or Powermaster armor in a separate row.</p><div id="targets"></div>
+<div class="catalog">
+<h3>Power catalog</h3>
+<div class="filters">
+<label>Find a power<input id="powerQuery" type="search" placeholder="Search by name" autocomplete="off"></label>
+<label>Tier<select id="powerTier"><option value="">All tiers</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>Master</option><option>Generic</option></select></label>
+</div>
+<label>Purchase class<select id="powerClass"><option value="0">Robot class</option><option value="1">+1 Class</option></select></label><div class="pick"><select aria-label="Power" id="power"></select><button id="addPower">Add power</button></div>
+<div class="readout" id="powerHint" aria-live="polite"></div>
+</div>
+<h3>Armor</h3><label>Purchase class<select id="armorClass"><option value="0">Robot class</option><option value="1">+1 Class</option></select></label><div class="pick"><select aria-label="Armor" id="armor"></select><label hidden id="armorPointBox">Points to add<input type="number" id="armorPoints" value="1" min="1" max="40" step="1"></label>
+<button id="addArmor">Add armor</button></div>
+<p id="armorQuote" class="readout" aria-live="polite" hidden></p>
+<h3>Equipment</h3><div class="pick"><select aria-label="Equipment" id="equipment"></select><select aria-label="Installation" id="fitting"></select><button id="addEquipment">Add equipment</button></div>
+<p>Each additional resistance point costs twice the previous point in that mode. Junkion Armor and Aiming Visor cover all modes automatically.</p>
+<h3>Purchased items</h3>
+<p>The first power or Take-In roll is free and locks the purchase. Each reroll replaces the result. <a href="#/program">Buy extra rerolls in Programming</a>.</p>
+<div id="rollSummary" class="readout" aria-live="polite"></div>
+<p id="notice" role="status"></p>
+<div id="rows"></div>
+</section>
+<section id="weapons">
+<h2>Weapons</h2>
+<p>Choose a TF 8 catalog entry and its damage rating. Choose +1 Class for points above the robot class maximum. Attached options use the selected class.</p>
+<fieldset>
+<label>Category<select id="weaponCategory"><option>Melee</option><option>Shooting</option><option>Missile</option></select></label>
+<label>Weapon<select id="weaponName"></select></label>
+<label>Purchase class<select id="weaponClass"><option value="0">Robot class</option><option value="1">+1 Class</option></select></label><label>Damage points<select id="weaponPoints"></select></label>
+</fieldset>
+<h3>Available in</h3>
+<div id="weaponTargets"></div>
+<h3>Weapon modifications</h3>
+<p>Optional TF 8 purchases. Mode access is priced above. Confirm special combinations with your GM.</p>
+<div id="weaponMods"></div>
+<p id="weaponQuote" class="readout" aria-live="polite"></p>
+<button type="button" id="addWeapon">Purchase weapon</button>
+<p id="weaponNotice" role="status"></p>
+<h3>Purchased weapons</h3>
+<div id="weaponRows"></div>
+</section>
+<section id="profiles" hidden>
+<h3>Independent split robots</h3>
+<p>Use GM-approved stats. Split III needs three profiles. Split II can use shared stats or two profiles. These records do not spend additional LF.</p>
+<label>Robot<select id="profileTarget"></select></label>
+<fieldset>
+<label>Name<input id="profileName" maxlength="60"></label>
+<label>Major<input id="pmajor" type="number" min="0"></label>
+<label>Moderate<input id="pmoderate" type="number" min="0"></label>
+<label>Minor<input id="pminor" type="number" min="0"></label>
+<label>Intelligence<input id="pintelligence" type="number" min="1" max="5"></label>
+<label>Morale<input id="pmorale" type="number" min="1" max="5"></label>
+<label>Willpower<input id="pwillpower" type="number" min="1" max="5"></label>
+</fieldset>
+<button id="applyProfile">Apply profile</button> <button id="clearProfile">Clear profile</button>
+<p id="profileStatus" role="status"></p>
+</section>
+<section id="features">
+<h2>Special Body Features</h2>
+<p>Prices apply across classes. Headmaster and Powermaster each grant 200 LF. Component stats are listed in Major / Moderate / Minor order.</p>
+<label>Feature<select id="feature"></select></label>
+<label id="limbBox" hidden>Limb name<input id="limb" maxlength="60" placeholder="Left arm"></label>
+<label id="strengthBox" hidden>Strength target<select id="strengthTarget"></select></label><label id="vehicleBox" hidden>Alternate Mode<select id="vehicle"></select></label>
+<div id="unitBox" hidden>
+<label>Unit size<select id="offset"><option value="2">Two classes smaller · 320 LF</option><option value="1">One class smaller · 640 LF</option></select></label>
+<label class="toggle"><input type="checkbox" id="combine"> Combine · +80 LF</label>
+</div>
+<div id="cassetteBox" hidden>
+<fieldset>
+<label>2d20 total<input id="roll" type="number" min="2" max="40"></label>
+<label>Major<input id="partMajor" type="number" min="0"></label>
+<label>Moderate<input id="partModerate" type="number" min="0"></label>
+<label>Minor<input id="partMinor" type="number" min="0"></label>
+</fieldset>
+<button id="rollCassette">Roll 2d20</button>
+</div>
+<button id="addFeature">Add feature</button>
+<p id="featureError" role="alert"></p><div id="featureRows"></div>
+</section>
+<section id="ratings"><h2>Rating programming</h2>
+<p>Choose a purchased power or transformation and enter its rolled percentage. Buy up to 10 points per rating.</p>
+<fieldset>
+<label>Purchase<select id="ratingTarget"></select></label>
+<label>Starting %<input type="number" min="0" max="100" id="ratingBase"></label>
+<label>Increase<input type="number" min="1" max="10" value="1" id="ratingAmount"></label>
+</fieldset>
+<label class="toggle"><input type="checkbox" id="unaidable"> Unaidable power · 65 LF per point</label>
+<button id="addRating">Add increase</button>
+<p id="ratingError" role="alert"></p><div id="ratingRows"></div>
+</section><section id="exception"><label class="toggle"><input id="actionmaster" type="checkbox"> GM approved an Actionmaster start without a transformation</label></section>
+</div>
+<section id="review">
+<h2>Creation review</h2>
+<p id="reviewStatus" role="status"></p>
+<button id="finish">Finalize to roster</button>
+<button id="editCopy" hidden>Copy creation stats only</button>
+</section>
+<section id="advancement" class="off">
+<h2>Advancement</h2>
+<p class="readout" id="advBalance"></p>
+<p>TF 8 · Table 21. Choose an advancement and check the LF cost before confirming. Each purchase saves to this character’s campaign history.</p>
+<fieldset>
+<label>Advancement<select id="advKind"></select></label>
+<label>Target<select id="advTarget"></select></label>
+<label id="advModeBox" hidden><span id="advModeLabel">Mode</span><select id="advMode"></select></label>
+<label id="advScoreBox" hidden><span id="advScoreLabel"></span><input type="number" id="advScore" step="1"></label>
+</fieldset>
+<fieldset><label>Session date<input type="date" id="advDate"></label>
+<label>GM note (optional)<input id="advNote" maxlength="200"></label></fieldset>
+<p id="advRate"></p>
+<p id="advQuote" class="readout" aria-live="polite"></p>
+<div class="actions"><button id="advBuy" disabled>Confirm advancement</button><a href="#/play">Campaign journal</a></div>
+<p id="advStatus" role="status"></p>
+<h3>LF spending history</h3>
+<div id="advHistory"></div>
+</section>
+<section id="play" hidden>
+<h2>Campaign journal</h2>
+<p id="campaignBalance" class="readout"></p>
+<details><summary>Campaign stats and ratings</summary><p id="campaignStats"></p></details>
+<p>Energon is tracked separately from LF. Tanks start empty. Record a d100 roll to attempt a rated transformation. Confirmed entries save immediately and cannot be edited. Review the cost before recording a GM-approved transaction.</p>
+<fieldset>
+<label>Session date<input id="eventDate" type="date"></label>
+<label>Entry<select id="eventKind">
+<option value="award">LF award</option>
+
+<option value="advance">Advance one level</option><option value="upgrade">Special power upgrade</option>
+<option value="transform">Attempt transformation</option><option value="robot">Return to Robot Mode (GM confirmed)</option><option value="consume">Spend Energon</option><option value="refuel">Add Energon</option><option value="spend">Other LF spent</option><option value="glory">Glory award</option>
+<option value="popularity">Popularity change</option><option value="journal">Session note</option>
+</select></label>
+
+
+<label id="sourceBox">Energon source<select id="energySource"></select></label>
+<label id="transformBox">Destination<select id="destination"></select></label>
+<label id="eventTargetBox">Attribute<select id="eventTarget"></select></label>
+<label id="powerBox" hidden>Power<select id="upgradePower"></select></label>
+<label id="amountBox"><span id="amountLabel">Amount</span><input type="number" value="1" id="eventAmount"></label>
+</fieldset>
+<p id="powerNote" hidden>Confirm the actual ability for a tier-only purchase. Ratio increases cost 700 LF per interval and can be bought only once per power. Accompanying ratios stay unchanged.</p>
+<label>Session or reason<input id="eventNote" maxlength="200"></label>
+<p id="quote" role="status"></p>
+<button id="postEvent">Record GM-approved entry</button>
+<p id="eventStatus" role="status"></p>
+<details><summary id="historyTitle">History</summary><div id="history"></div></details>
+</section>
+<section id="sheet">
+<h2>Character sheet</h2>
+<div class="actions"><button id="savePDF">Save PDF</button><button id="printSheet">Print character sheet</button></div><p id="pdfStatus" role="status"></p>
+<div class="sheetTabs" role="group" aria-label="Sheet view">
+<button data-tab="overview">Overview</button><button data-tab="modes">Modes &amp; parts</button><button data-tab="record">Full record</button>
+</div>
+<div id="overview"></div>
+<div id="modes" hidden><label>View assignments<select id="sheetMode"></select></label><div id="assignments"></div></div>
+<div id="sheetText"></div>
+
+</section>
+<output id="result" aria-live="polite"></output>
+</div>
+
+<script src="rules.js"></script>
+<button id="save">Save draft</button><button id="load">Restore draft</button>
+<p id="status" role="status">One local draft slot for this browser. Saving replaces the previous draft.</p>
+<div id="stepper"></div>
+<article id="paper" class="print-sheet" aria-label="Printable character sheet">
+      <div class="sheet-title">
+        <h1>Transformers</h1>
+        <div class="sheet-line"><span>Name</span><strong id="sheetName"></strong></div>
+        <div class="sheet-line"><span>Affiliation</span><strong id="sheetAffiliation"></strong></div>
+        <div class="sheet-line"><span>Function</span><strong id="sheetFunction"></strong></div>
+      </div>
+
+      <div class="sheet-structure">
+        <h2>Structural Points</h2>
+        <div class="sheet-triple">
+          <div><span>Major</span><strong id="sheetMajor"></strong></div>
+          <div><span>Moderate</span><strong id="sheetModerate"></strong></div>
+          <div><span>Minor</span><strong id="sheetMinor"></strong></div>
+        </div>
+        <div id="sheetAdjustedStructure" class="sheet-adjusted-structure"></div>
+        <h2>Energon</h2>
+        <div class="sheet-triple">
+          <div><span>Maximum</span><strong id="sheetMaxEnergon"></strong></div>
+          <div><span>Normal</span><strong id="sheetNormalEnergon"></strong></div>
+          <div><span>Current</span><strong id="sheetCurrent"></strong></div>
+        </div>
+      </div>
+
+      <div class="sheet-middle">
+      <div class="sheet-grid">
+        <div class="sheet-panel sheet-stats">
+          <h2>Core</h2>
+          <div><span>INT</span><strong id="sheetIntelligence"></strong></div>
+          <div><span>W.PWR</span><strong id="sheetWillpower"></strong></div>
+          <div><span>MOR</span><strong id="sheetMorale"></strong></div>
+          <div><span>STR</span><strong id="sheetStrengthClass"></strong></div>
+          <div><span>Size</span><strong id="sheetSizeClass"></strong></div>
+          <div><span>Burn</span><strong id="sheetBurn"></strong></div>
+          <div><span>Close</span><strong id="sheetCloseCombat"></strong></div>
+          <div><span>Ranged</span><strong id="sheetRangedCombat"></strong></div>
+          <div><span>Lifeforce</span><strong id="sheetLifeforce"></strong></div>
+          <div><span>Mech</span><strong id="sheetMechanic"></strong></div>
+          <div><span>Glory</span><strong id="sheetGlory"></strong></div>
+          <div><span>Popularity</span><strong id="sheetPopularity"></strong></div>
+        </div>
+
+        <div class="sheet-panel">
+          <h2>Bonuses</h2>
+          <div id="sheetBonuses" class="sheet-lines"></div>
+          <h2>Minuses / Weaknesses</h2>
+          <div id="sheetMinuses" class="sheet-lines compact"></div>
+        </div>
+
+        <div class="sheet-panel">
+          <h2>Transformations / Modes</h2>
+          <div id="sheetTransformations" class="sheet-lines"></div>
+          <div class="sheet-line ship-row"><span>Ship Experience</span><strong id="sheetShipExperience"></strong></div>
+          <div class="picture-frame"><img id="printPortrait" hidden alt="Character portrait"><span>Character portrait</span></div>
+        </div>
+      </div>
+
+      <div class="sheet-wide">
+        <h2>Powers <small>Class · Mode · Rating</small></h2>
+        <div id="sheetPowers" class="sheet-lines two-col"></div>
+      </div>
+
+      </div>
+      <div class="sheet-grid bottom">
+        <div class="sheet-panel">
+          <h2>Weapons <small>Class · Mode</small></h2>
+          <div id="sheetWeapons" class="sheet-lines"></div>
+        </div>
+        <div class="sheet-panel">
+          <h2>Armors <small>Class · Mode</small></h2>
+          <div id="sheetArmors" class="sheet-lines"></div>
+        </div>
+      </div>
+
+      <div class="sheet-grid bottom">
+        <div class="sheet-panel personal">
+          <h2>Personal Features</h2>
+          <div class="sheet-line"><span>Motto</span><strong id="sheetMotto"></strong></div>
+          <div class="sheet-line"><span>Languages Known</span><strong id="sheetLanguages"></strong></div>
+          <div class="sheet-line"><span>Allies</span><strong id="sheetAllies"></strong></div>
+          <div class="sheet-line"><span>Enemies</span><strong id="sheetEnemies"></strong></div>
+          <div class="sheet-line"><span>Moral Weaknesses</span><strong id="sheetMoraleWeakness"></strong></div>
+          <div class="sheet-line"><span>Special Features</span><strong id="sheetSpecialFeatures"></strong></div>
+        </div>
+        <div class="sheet-panel">
+          <h2>Extra Equipment or Items</h2>
+          <div id="sheetEquipment" class="sheet-lines"></div>
+        </div>
+      </div>
+    <div id="continuation"></div></article>
+<script src="creation.js"></script>
+<script src="view.js"></script>
+<script src="paper.js"></script>
+<script src="advancement.js"></script>
