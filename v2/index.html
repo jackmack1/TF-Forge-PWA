@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#101822">
 <meta name="apple-mobile-web-app-title" content="TF Forge V2">
 <script defer src="./install.js"></script>
-<title>Forge V2 · Preview 4.10</title>
+<title>Forge V2 · Preview 4.12</title>
 <link rel="stylesheet" href="forge.css">
 <link rel="stylesheet" href="paper.css">
 <header>
 <a class="brand" href="#/identity"><svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#ffb259" d="M3 6h39l-6 9H13v5h19l-6 9H13v10H3z"/><path fill="#fe7540" d="M18 33h9l-9 7z"/></svg>FORGE <small>V2</small></a>
-<span class="edition">TF 8 &nbsp; / &nbsp; PREVIEW 4.10</span>
+<span class="edition">TF 8 &nbsp; / &nbsp; PREVIEW 4.12</span>
 <a href="#/review" id="miniBalance"></a><div id="quick"></div>
 </header>
 <nav aria-label="Character sections">
@@ -50,6 +50,13 @@
 </div>
 </details>
 <p role="status" id="rosterStatus"></p>
+<h3>Forge V2 updates · Preview 4.12</h3>
+<div class="actions">
+<button id="checkUpdates">Check for updates</button>
+<button id="applyUpdate" hidden>Apply update</button>
+<button id="recoverUpdate" hidden>Open pre-update draft</button>
+</div>
+<p id="updateMessage" role="status">Checks the V2 channel only. Your roster stays on this device.</p>
 </section>
 <div id="editor"><form id="build">
 <section id="identity"><h2>Identity</h2>
@@ -115,7 +122,7 @@
 <div class="readout" id="secondSummary"></div>
 </section>
 </section><section id="program"><h2>Programming &amp; Glory</h2>
-<p>Three rerolls are free. Power and Take-In rerolls are counted automatically. Enter only rerolls used elsewhere. Each unused reroll adds one Glory to the starting point.</p>
+<p>Three rerolls are free. Transformation, power and Take-In rerolls are counted automatically. Enter only rerolls used elsewhere. Each unused reroll adds one Glory to the starting point.</p>
 <fieldset>
 <label>Extra rerolls · 150 LF<input name="paidRerolls"></label>
 <label>Other rerolls used<input name="usedRerolls"></label>
@@ -144,8 +151,8 @@
 <p id="modeNotice" role="status" aria-live="polite"></p>
 <div id="modeOrder"></div>
 <h3>Starting ratings</h3>
-<div class="pick"><select id="modeRoll" aria-label="Starting transformation roll"></select><button type="button" id="rollMode">Roll d10</button></div>
-<p>You can add modes before rolling. The first mode gets 80% plus the roll. Each later mode starts 5 points lower. Moving a mode keeps its purchased increases.</p>
+<div class="pick"><span id="modeRoll" role="status"></span><button type="button" id="rollMode">Roll d10</button></div>
+<p>One free d10 sets all starting ratings. The first mode gets 80% plus the roll. Each later mode starts 5 points lower. Rerolling replaces the result for every mode and keeps purchased increases. <a href="#/program">Buy extra rerolls</a>.</p>
 </section>
 <section id="mods"><h2>Bonuses &amp; Minuses</h2>
 <p>Enter a signed value such as 4 or −2. The highest Bonus for each action costs full price. Additional modes cost half. Only the first five Minus points earn credit across all modes, counting manual entries first.</p>
@@ -242,7 +249,7 @@
 <p id="featureError" role="alert"></p><div id="featureRows"></div>
 </section>
 <section id="ratings"><h2>Rating programming</h2>
-<p>Choose a purchased power or transformation and enter its rolled percentage. Buy up to 10 points per rating.</p>
+<p>Rolled starting percentages fill in automatically. <a href="#/stats">Roll transformations in Class &amp; Structure</a> before buying increases. Buy up to 10 points per rating.</p>
 <fieldset>
 <label>Purchase<select id="ratingTarget"></select></label>
 <label>Starting %<input type="number" min="0" max="100" id="ratingBase"></label>
@@ -419,3 +426,4 @@
 <script src="view.js"></script>
 <script src="paper.js"></script>
 <script src="advancement.js"></script>
+<script src="updates.js"></script>

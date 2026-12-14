@@ -241,8 +241,16 @@ function powerDie(name){
   if(powerTiers.get(name)==='Master'||d4Percent.has(name)) return 4;
   return d8Percent.has(name)?8:6;
 }
+function rollTransformations(d,random=Math.random){
+  if(d.finalized||!modeStats(d).length)throw Error('Add a transformation before rolling.');
+  if(d.modeRoll&&!(remainingRolls(d)>=1))throw Error('No rerolls left. Buy more in Programming.');
+  const result=1+Math.floor(random()*10);
+  if(d.modeRoll)d.modeRerolls=(d.modeRerolls??0)+1;
+  d.modeRoll=result;
+  return result;
+}
 function spentRolls(d){
-  return d.items.reduce((sum,item)=>sum+(item.roll?.spent||0),0);
+  return d.items.reduce((sum,item)=>sum+(item.roll?.spent||0),d.modeRerolls??0);
 }
 function remainingRolls(d){
   if(![d.paidRerolls,d.usedRerolls].every(v=>Number.isSafeInteger(v)&&v>=0)) return NaN;
@@ -672,7 +680,7 @@ function defaults(size) {
 }
 
 function newDraft() {
-  return {modeRoll:0,portrait:'',accent:'',events:[],profiles:[],actionmaster:false,finalized:false,...extraDefaults,features:[],ratings:[],...campaignDefaults,items:[],mods:[],size:3,intelligence:3,morale:3,willpower:3,...Object.fromEntries(identity.map(k=>[k,""])), builds:classes.slice(1).map((_,i)=>defaults(i+1)),
+  return {modeRoll:0,modeRerolls:0,portrait:'',accent:'',events:[],profiles:[],actionmaster:false,finalized:false,...extraDefaults,features:[],ratings:[],...campaignDefaults,items:[],mods:[],size:3,intelligence:3,morale:3,willpower:3,...Object.fromEntries(identity.map(k=>[k,""])), builds:classes.slice(1).map((_,i)=>defaults(i+1)),
     ...Object.fromEntries(shared.map(key=>[key,0]))};
 }
 
@@ -740,6 +748,9 @@ function restore(json) {
     draft.accent=data.accent;
   }
   if(Object.hasOwn(data,"modeRoll")) draft.modeRoll=data.modeRoll;
+  if(Object.hasOwn(data,'modeRerolls'))draft.modeRerolls=data.modeRerolls;
+  if(!Number.isSafeInteger(draft.modeRerolls)||draft.modeRerolls<0||(!draft.modeRoll&&draft.modeRerolls))
+    throw Error('Invalid transformation reroll count.');
   modeStats(draft);
   const purchases=data.items===undefined?[]:data.items;
   if(!Array.isArray(purchases)) throw Error('Invalid purchases.');
@@ -1135,7 +1146,8 @@ function importPlan(text,existing){
   }
   return {additions,skipped:records.length-additions.length};
 }
-if (typeof module !== 'undefined') module.exports={powerDie,rollPercentage,rollPurchase,remainingRolls,modeStats,fittingOptions,packRoster,importPlan,searchPowers,upgradeChoices,progress,finishIssues,finalize,splitProfiles,partsFor,splitLines,featureRows,replaceFeatures,ratingCost,modifiers,priceItems,replaceItems,classes,ledger,newDraft,change,calculate,restore,serialize,draftKey};
+if (typeof module !== 'undefined') module.exports={rollTransformations,powerDie,rollPercentage,rollPurchase,remainingRolls,modeStats,fittingOptions,packRoster,importPlan,searchPowers,upgradeChoices,progress,finishIssues,finalize,splitProfiles,partsFor,splitLines,featureRows,replaceFeatures,ratingCost,modifiers,priceItems,replaceItems,classes,ledger,newDraft,change,calculate,restore,serialize,draftKey};
+
 
 
 

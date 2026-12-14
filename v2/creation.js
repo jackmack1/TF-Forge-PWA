@@ -26,6 +26,7 @@ function showSplit(skip=''){
   if(skip!=='freeRanged') fields.freeRanged.value=Number.isFinite(ranged)?ranged:'';
 }
 function showCampaign(){
+  updateModeRoll();
   const summary=get('combatSummary'),glory=get('glorySummary');
     fields.usedRerolls.max=Math.max(0,3+draft.paidRerolls-spentRolls(draft));
   fields.paidRerolls.min=Math.max(0,spentRolls(draft)+draft.usedRerolls-3);
@@ -296,7 +297,7 @@ function drawPurchases(labels){
   }
   const costs=priceItems(draft.items,draft.size,draft.features);
   const left=remainingRolls(draft);
-  get('rollSummary').textContent=Number.isInteger(left)&&left>=0?left+' rerolls left · '+spentRolls(draft)+' used on powers and armor':'Check reroll counts in Programming.';
+  get('rollSummary').textContent=Number.isInteger(left)&&left>=0?left+' rerolls left · '+spentRolls(draft)+' used on transformations, powers and armor':'Check reroll counts in Programming.';
   get('weaponRows').innerHTML=draft.items.map(({name,id,targets},i)=>weaponPrices.has(name)?
     '<div class="line"><span>'+name+purchaseClassText(draft.items[i],draft.size)+modificationText(draft.items[i])+' · '+targets.map(t=>labels.get(t)).join(', ')+'</span><strong>'+costs[i]+
     ' LF</strong><button type="button" data-id="'+id+'">Remove</button></div>':'').join('')||'<p>No weapons purchased.</p>';
@@ -469,7 +470,7 @@ function setRatings(ratings){
     ratingRows({...draft,ratings});
     draft.ratings=ratings;
     drawRatings();
-    syncBase();
+    drawOrder();
     drawPurchases();
     refresh(false);
     statusLine.textContent='Unsaved changes';
@@ -479,6 +480,10 @@ get('addRating').onclick=()=>{
   const id=Number(get('ratingTarget').value);
   const item=draft.items.find(i=>i.id===id);
   if(!item) return;
+  if(Object.hasOwn(transformations,item.name)&&!draft.modeRoll){
+    get('ratingError').textContent='Roll transformations in Class & Structure first.';
+    return;
+  }
   const type=Object.hasOwn(transformations,item.name)?'Transformation':get('unaidable').checked?'Unaidable':'Power';
   setRatings([...draft.ratings,{id,type,start:get('ratingBase').valueAsNumber,amount:get('ratingAmount').valueAsNumber}]);
 };
@@ -635,26 +640,37 @@ get('finish').onclick=()=>{
 let activeRecord=null;
 let currentUpgrades=new Map();
 const eventKind=get('eventKind'),eventTarget=get('eventTarget');
-get('modeRoll').innerHTML='<option value="0">Manual ratings</option>'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">Roll '+(i+1)+' · '+(81+i)+'%</option>').join('');
-function applyRoll(roll){
-  draft.modeRoll=roll;
-  drawItems();
-  refresh(false);
-  statusLine.textContent='Unsaved changes';
+function updateModeRoll(){
+  const button=get('rollMode'),left=remainingRolls(draft);
+  const ready=draft.items.some(i=>Object.hasOwn(transformations,i.name));
+  button.textContent=draft.modeRoll?'Reroll d10':'Roll d10';
+  button.disabled=draft.finalized||!ready||Boolean(draft.modeRoll&&!(left>=1));
+  const result=draft.modeRoll?'Rolled '+draft.modeRoll+' · '+(80+draft.modeRoll)+'% base':ready?'First roll free':'Add a transformation first';
+  get('modeRoll').textContent=result+' · '+(Number.isInteger(left)&&left>=0?left+' rerolls left':'Check Programming');
 }
-get('modeRoll').onchange=()=>applyRoll(Number(get('modeRoll').value));
-get('rollMode').onclick=()=>applyRoll(1+Math.floor(Math.random()*10));
+get('rollMode').onclick=()=>{
+  try{
+    rollTransformations(draft);
+    drawRatings();
+    drawOrder();
+    drawPurchases();
+    refresh(false);
+    statusLine.textContent='Unsaved changes';
+  }catch(error){get('modeNotice').textContent=error.message;}
+};
 function syncBase(){
   const mode=modeStats(draft).find(m=>m.id===Number(get('ratingTarget').value));
   const base=get('ratingBase');
   const power=draft.items.find(item=>item.id===Number(get('ratingTarget').value))?.roll;
   if(power){base.value=power.value;base.readOnly=true;}
-  else if(mode&&draft.modeRoll){base.value=mode.start;base.readOnly=true;}
+  else if(mode){base.value=mode.start??'';base.readOnly=true;}
   else if(base.readOnly){base.readOnly=false;base.value='';}
+  get('unaidable').disabled=!!mode;
+  get('addRating').disabled=!get('ratingTarget').value||!!(mode&&!draft.modeRoll);
 }
 get('ratingTarget').onchange=syncBase;
 function drawOrder(){
-  get('modeRoll').value=draft.modeRoll;
+  updateModeRoll();
   const modes=modeStats(draft);
   get('modeOrder').innerHTML=modes.map((m,i)=>'<div class="line"><span>'+(i+1)+'. '+m.name+' #'+m.id+
     ' · '+transformations[m.name]+' LF</span><strong>'+(m.value===null?'Unrated':m.value+'%')+'</strong>'+
@@ -941,6 +957,8 @@ get('filePicker').onchange=async event=>{
   }catch(error){rosterStatus.textContent='Import failed. '+error.message;}
   finally{input.value='';}
 };
+
+
 
 
 
