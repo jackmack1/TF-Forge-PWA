@@ -10,7 +10,7 @@ if(typeof window!=='undefined'){
   }
   const rates={
     major:'60',structure:'40',mental:'500 / 800 / 1,200 / 1,500',across:'500 / 1,000 / 1,600 / 2,400',
-    combat:'300 / 600 / 1,000 / 1,500',mechanic:'200 through 50%, then 500',languages:'100',impression:'130',burn:'130',ship:'100',
+    combat:'300 / 600 / 1,000 / 1,500',mechanic:'200 through 50%, then 500',languages:'100',impression:'Assign unused points free, then 130 LF per point',burn:'130',ship:'100',
     weakness:'300',familiar:'200',armor:'Table 7 by class and mode',accessBonus:'Half the original bonus cost',
     bonus0:'150, then +100 every five points',bonus1:'350, then +150 every five points',bonus2:'600, then +200 every five points',
     minus0:'130',minus1:'300',minus2:'500',newPower:'500 × discipline level',newMaster:'4,000',upgrade:'700 per interval',
@@ -37,7 +37,7 @@ if(typeof window!=='undefined'){
     get('advRate').textContent='LF cost · '+rates[op]+(['mental','across','combat'].includes(op)?' for levels 1–5 / 6–10 / 11–15 / 16+':'');
     rows=[];
     const push=(key,label,extra={})=>rows.push({key,label,...extra});
-    const levels={major:['major'],structure:['moderate','minor'],mental,combat:['close','ranged'],across:['across'],mechanic:['mechanic'],languages:['languages'],burn:['burn'],ship:['ship'],impression:['impression']};
+    const levels={major:['major'],structure:['moderate','minor'],mental,combat:['close','ranged'],across:['across'],mechanic:['mechanic'],languages:['languages'],burn:['burn'],ship:['ship'],impression:impressionNames.map((_,i)=>'imp'+i)};
     for(const [key,t] of state.targets){
       const name=key.replace(/^second\./,'');
       let eligible=levels[op]?.includes(name);
@@ -82,6 +82,10 @@ if(typeof window!=='undefined'){
   }
   function selectRow(){
     const row=rows[target.selectedIndex];
+    if(category.value==='impression'&&row){
+      const pool=impressionPool(draft,state.targets,row.key.startsWith('second.'));
+      get('advRate').textContent=pool.left+' unused Impression points · '+(pool.left?'Assign free':'Next point costs 130 LF')+' · Maximum 20 per rating';
+    }
     options(mode,row?.modes||[]);
     get('advModeBox').hidden=!row?.modes;
     get('advModeLabel').textContent=['masterClass','powerClass'].includes(category.value)?'Increase':'Mode';
@@ -109,7 +113,7 @@ if(typeof window!=='undefined'){
       const next=progress(draft,[...draft.events,entry()]);
       const h=next.history.at(-1);
       get('advQuote').textContent=h.description+' · '+next.available.toLocaleString()+' LF remaining';
-      submit.textContent='Spend '+(-h.change).toLocaleString()+' LF';
+      submit.textContent=h.change===0?'Assign point':'Spend '+(-h.change).toLocaleString()+' LF';
       submit.disabled=!activeRecord;
     }catch(e){get('advQuote').textContent=e.message;submit.textContent='Confirm advancement';}
   }
@@ -119,4 +123,5 @@ if(typeof window!=='undefined'){
   submit.onclick=()=>{try{recordEntry(entry(),status);}catch(e){status.textContent=e.message;}};
   if(draft.finalized)drawAdvancement(progress(draft),true);
 }
+
 

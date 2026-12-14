@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#101822">
 <meta name="apple-mobile-web-app-title" content="TF Forge V2">
 <script defer src="./install.js"></script>
-<title>Forge V2 · Preview 4.12</title>
+<title>Forge V2 · Preview 4.13</title>
 <link rel="stylesheet" href="forge.css">
 <link rel="stylesheet" href="paper.css">
 <header>
 <a class="brand" href="#/identity"><svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#ffb259" d="M3 6h39l-6 9H13v5h19l-6 9H13v10H3z"/><path fill="#fe7540" d="M18 33h9l-9 7z"/></svg>FORGE <small>V2</small></a>
-<span class="edition">TF 8 &nbsp; / &nbsp; PREVIEW 4.12</span>
+<span class="edition">TF 8 &nbsp; / &nbsp; PREVIEW 4.13</span>
 <a href="#/review" id="miniBalance"></a><div id="quick"></div>
 </header>
 <nav aria-label="Character sections">
@@ -50,7 +50,7 @@
 </div>
 </details>
 <p role="status" id="rosterStatus"></p>
-<h3>Forge V2 updates · Preview 4.12</h3>
+<h3>Forge V2 updates · Preview 4.13</h3>
 <div class="actions">
 <button id="checkUpdates">Check for updates</button>
 <button id="applyUpdate" hidden>Apply update</button>
@@ -86,6 +86,15 @@
 <p>Allocate 9 free points. Each extra point costs 250 LF. Each attribute starts at 1 and caps at 5.</p>
 <fieldset><label>Intelligence<input name="intelligence"></label><label>Morale<input name="morale"></label><label>Willpower<input name="willpower"></label></fieldset>
 <p id="mind"></p>
+<h3>Impressions</h3>
+<p>Morale grants two free points per level. Split them among the five ratings, up to 20 each.</p>
+<div class="readout" aria-live="polite" id="impSummary"></div>
+<fieldset><label>Ambition / Greed<input name="imp0" max="20"></label>
+<label>Fast Talk / Manipulation<input name="imp1" max="20"></label>
+<label>Finesse / Charm<input name="imp2" max="20"></label>
+<label>Intimidation / Goad<input name="imp3" max="20"></label>
+<label>Trust / Sincerity<input name="imp4" max="20"></label></fieldset>
+<p><a href="#/program">Buy extra Impression points in Programming</a> · 65 LF each.</p>
 </section><section id="combat">
 <h2>Campaign combat levels</h2>
 <p>Changing the grant starts an even split. Close gets the odd level. Adjust either share to move levels between them.</p>
@@ -119,6 +128,14 @@
 </fieldset>
 <fieldset><label>Mechanic increase<input name="secondMechanic"></label>
 <label>Normal takeover % from 2d10<input name="takeover"></label></fieldset>
+<h3>Second personality · Impressions</h3>
+<p>Morale grants two free points per level. Split them among the five ratings, up to 20 each.</p>
+<div class="readout" aria-live="polite" id="secondImpSummary"></div>
+<fieldset><label>Ambition / Greed<input name="secondImp0" max="20"></label>
+<label>Fast Talk / Manipulation<input name="secondImp1" max="20"></label>
+<label>Finesse / Charm<input name="secondImp2" max="20"></label>
+<label>Intimidation / Goad<input name="secondImp3" max="20"></label>
+<label>Trust / Sincerity<input name="secondImp4" max="20"></label><label>Extra points · 65 LF each<input name="secondImpression" max="50"></label></fieldset>
 <div class="readout" id="secondSummary"></div>
 </section>
 </section><section id="program"><h2>Programming &amp; Glory</h2>
@@ -133,7 +150,7 @@
 <div class="readout" id="glorySummary"></div>
 <fieldset>
 <label>Mechanic increase<input name="mechanic"></label>
-<label>Impression · 65 LF<input name="impression"></label>
+<label>Extra Impression points · 65 LF each<input name="impression"></label>
 </fieldset>
 <label class="toggle"><input name="noWeakness" type="checkbox"> No Moral Weakness · 150 LF</label>
 <p id="extraSummary"></p>
@@ -409,6 +426,7 @@
       <div class="sheet-grid bottom">
         <div class="sheet-panel personal">
           <h2>Personal Features</h2>
+          <div id="sheetImpressions"></div>
           <div class="sheet-line"><span>Motto</span><strong id="sheetMotto"></strong></div>
           <div class="sheet-line"><span>Languages Known</span><strong id="sheetLanguages"></strong></div>
           <div class="sheet-line"><span>Allies</span><strong id="sheetAllies"></strong></div>

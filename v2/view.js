@@ -168,6 +168,8 @@ function updateView(){
       ['Attributes',[...mental.map(k=>[k[0].toUpperCase()+k.slice(1),val(k,draft[k])]),['Mechanic',val('mechanic',draft.intelligence*3+draft.mechanic)+'%']]],
       ['Combat',[['Campaign grant',draft.grant],['Close',close],['Ranged',ranged],['Ship Experience',val('ship',draft.ship)]]]
     ];
+    groups.push(['Impressions',impressionLines(impressionPool(draft,p?.targets))]);
+    if(draft.dual)groups.push(['Second personality · Impressions',impressionLines(impressionPool(draft,p?.targets,true))]);
     if(draft.dual) groups.push([draft.secondName||'Second personality',[['Close',val('second.close',r.extra.secondCombat.close)],['Ranged',val('second.ranged',r.extra.secondCombat.ranged)],['Takeover',draft.takeover+'%']]]);
     get('overview').innerHTML=cards(groups);
     modeView();
@@ -184,6 +186,7 @@ showTab(tab);
 navigate(false);
 updateView();
 }
+
 
 
 

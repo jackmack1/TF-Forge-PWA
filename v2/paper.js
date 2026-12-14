@@ -85,7 +85,14 @@ if(typeof window!=='undefined'){
       (weaponPrices.has(name)?arms:Object.hasOwn(armor,name)?outfit:Object.hasOwn(powers,name)?power:gear).push(line);
     }
     for(const f of featureRows(d))gear.push(f.record.name+' · '+f.detail);
-    if(val('impression'))gear.push('Impression +'+val('impression'));
+    for(const second of d.dual?[false,true]:[false]){
+      const pool=impressionPool(d,targets,second);
+      const labels=['Ambition','Fast Talk','Finesse','Intimidation','Trust'];
+      const scores=pool.values.map((n,i)=>labels[i]+' '+n);
+      const lines=['Impressions · '+scores.slice(0,3).join(' · '),scores.slice(3).join(' · ')+' · Unassigned '+pool.left];
+      if(second)for(const line of lines)add('Second personality',line);
+      else sheet('Impressions').textContent=blank?'Impressions · Ambition ___   Fast Talk ___   Finesse ___\nIntimidation ___   Trust ___   Unassigned ___':lines.join('\n');
+    }
     if(d.dual){
       const prefix='second.';
       add('Second personality',(d.secondName||'Secondary')+' · Takeover '+d.takeover+'%');
@@ -126,6 +133,8 @@ if(typeof window!=='undefined'){
     finally{get('savePDF').disabled=false;}
   };
 }
+
+
 
 
 

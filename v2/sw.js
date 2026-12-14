@@ -1,5 +1,5 @@
 const prefix='tf-forge-v2-pages-';
-const version=prefix+'4.12.1';
+const version=prefix+'4.13.1';
 const assets=['./','./index.html','./install.js','./updates.js','./manifest.webmanifest','./forge.css','./paper.css',
   './rules.js','./creation.js','./view.js','./paper.js','./advancement.js',
   './icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
@@ -25,3 +25,4 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('message',event=>{
   if(event.data==='APPLY_V2')event.waitUntil(self.skipWaiting());
 });
+

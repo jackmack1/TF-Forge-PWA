@@ -442,6 +442,17 @@ get('modRows').onclick=({target})=>{
   if(target.dataset.index!==undefined) updateMods(draft.mods.filter((_,i)=>i!==Number(target.dataset.index)));
 };
 function syncExtras(){
+  for(const second of [false,true]){
+    const pool=impressionPool(draft,null,second);
+    const message=get(second?'secondImpSummary':'impSummary');
+    message.textContent=pool.free+' from Morale + '+pool.paid+' bought · '+pool.used+' of '+pool.total+' assigned · '+
+      (pool.left<0?(-pool.left)+' over budget':pool.left+' left');
+    if(pool.values.some(n=>n>20))message.textContent+=' · Maximum 20 per rating';
+    for(const [i,value] of pool.values.entries()){
+      const input=fields[(second?'secondImp':'imp')+i];
+      input.max=Math.min(20,Math.max(0,value+pool.left));
+    }
+  }
   get('secondPanel').hidden=!draft.dual;
   fields.weakness.disabled=Boolean(draft.noWeakness);
   fields.secondClose.max=fields.secondRanged.max=draft.grant;
@@ -546,6 +557,10 @@ function sheet(r){
     'Campaign grant '+draft.grant+' · Starting Glory '+c.glory+' · Rerolls left '+c.remaining,
     'Languages +'+draft.languages+' · Burn +'+draft.burn+' · Impression +'+draft.impression+' · Ship XP '+draft.ship
   ];
+  for(const second of draft.dual?[false,true]:[false]){
+    const pool=impressionPool(draft,null,second);
+    lines.push((second?'Second personality · ':'')+'Impressions · '+impressionLines(pool).map(([key,n])=>key+' '+n).join(' · '));
+  }
   if(draft.dual) lines.push('',draft.secondName||'Second personality',
     'Intelligence / Morale / Willpower · '+[draft.secondInt,draft.secondMorale,draft.secondWill].join(' / '),
     'Close '+s.close+' · Ranged '+s.ranged+' · Mechanic '+(3*draft.secondInt+draft.secondMechanic)+'%',
@@ -744,6 +759,7 @@ function showPlay(reset){
   for(const k of stats) lines.push(k+' '+p.battle.current(k)+'/'+p.targets.get(k).value); lines.push('Normal Energon '+energy);
   for(const pool of p.pools.values()) lines.push(pool.label+' Energon '+pool.value+(pool.max?'/'+pool.max:''));
   for(const [id,name] of p.upgrades) lines.push('#'+id+' · '+name);
+  for(const second of draft.dual?[false,true]:[false])lines.push((second?'Second · ':'')+'Unassigned Impressions '+impressionPool(draft,p.targets,second).left);
   if(p.removed)lines.push('Moral weakness removed');
   for(const i of p.items){
     if(i.classGain||itemBenefits(i)||!draft.items.some(old=>old.id===i.id)||i.targets.length!==draft.items.find(old=>old.id===i.id)?.targets.length)
@@ -762,6 +778,7 @@ function showPlay(reset){
   const previous=eventTarget.value;
   const groups=new Map();
   for(const [id,t] of p.targets){
+    if(id==='impression'||id==='second.impression')continue;
     const group=t.optional&&t.value===0?'New Bonuses':t.group?'Bonuses and Minuses':'Attributes and ratings';
     if(!groups.has(group)) groups.set(group,[]);
     groups.get(group).push('<option value="'+id+'">'+escapeText(t.label)+(t.value===null?'':' ('+t.value+')')+'</option>');
@@ -957,6 +974,7 @@ get('filePicker').onchange=async event=>{
   }catch(error){rosterStatus.textContent='Import failed. '+error.message;}
   finally{input.value='';}
 };
+
 
 
 

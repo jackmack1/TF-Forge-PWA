@@ -160,7 +160,8 @@ body>#workspace,body>header,body>nav,body>#stepper{display:none!important}
 #paper .sheet-grid.bottom:last-of-type{margin-bottom:0}
 #paper .personal .sheet-line{align-items:center}
 #paper .sheet-lines.two-col{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(15,auto);grid-auto-flow:column}
-#paper .personal{grid-template-rows:auto repeat(6,1fr)}
+#paper .personal{grid-template-rows:auto auto repeat(6,1fr)}
+#paper #sheetImpressions{font-weight:700;line-height:14px;white-space:pre-line;border-bottom:1px solid #111;padding:3px 0}
 #paper .sheet-panel:not(.personal)>.sheet-line{padding:0 6px}
 #paper #sheetShipExperience{margin-right:6px}
 #paper .sheet-list-line{font-size:10px}
@@ -187,4 +188,5 @@ body>#workspace,body>header,body>nav,body>#stepper{display:none!important}
   #paper.with-picture .sheet-wide{grid-column:1/3;grid-row:2;margin:0}
   #paper.with-picture #sheetPowers{grid-template-columns:1fr;grid-auto-flow:row}
 }
+
 

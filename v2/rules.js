@@ -423,6 +423,26 @@ function campaign(draft) {
 }
 const extraDefaults={dual:0,secondName:'',secondInt:3,secondMorale:3,secondWill:3,secondClose:3,
   secondPaidClose:0,secondPaidRanged:0,takeover:0,mechanic:0,secondMechanic:0,impression:0,noWeakness:0};
+// TF 8 p.18 and Tables 16/21. Paid points supplement the Morale allowance.
+const impressionNames=["Ambition / Greed","Fast Talk / Manipulation","Finesse / Charm","Intimidation / Goad","Trust / Sincerity"];
+function impressionPool(d,targets,second=false){
+  const prefix=second?'second.':'';
+  const currentValue=(key,fallback)=>targets?.get(prefix+key)?.value??fallback;
+  const free=2*currentValue('morale',second?d.secondMorale:d.morale);
+  const paid=currentValue('impression',second?d.secondImpression:d.impression);
+  const values=impressionNames.map((_,i)=>currentValue('imp'+i,d[(second?'secondImp':'imp')+i]));
+  const total=free+paid,used=values.reduce((n,v)=>n+v,0);
+  return {free,paid,values,total,used,left:total-used};
+}
+function impressionLines(pool){
+  return impressionNames.map((name,i)=>[name,pool.values[i]]).concat([['Unassigned',pool.left]]);
+}
+for(let i=0;i<impressionNames.length;i++){
+  extraDefaults['imp'+i]=0;
+  extraDefaults['secondImp'+i]=0;
+}
+extraDefaults.secondImpression=0;
+
 const extraKeys=Object.keys(extraDefaults);
 
 function ratingCost(type,start,amount) {
@@ -461,12 +481,17 @@ function extras(draft) {
     throw Error('Enter whole non-negative programming values.');
   if(draft.dual>1||draft.noWeakness>1||draft.impression>50||draft.takeover>100)
     throw Error('Check programming options. Impression caps at 50 and takeover at 100%.');
+  for(const secondary of [false,true]){
+    const pool=impressionPool(draft,null,secondary);
+    if(pool.paid>50||pool.values.some(n=>n>20))throw Error('Maximum 20 per Impression and 50 purchased points.');
+    if(pool.left<0)throw Error((secondary?'Second personality · ':'')+'Remove '+(-pool.left)+' Impression points or increase the allowance.');
+  }
   const second={...draft,...campaignDefaults,items:[],grant:draft.grant,freeClose:draft.secondClose,
     intelligence:draft.secondInt,morale:draft.secondMorale,willpower:draft.secondWill,
     paidClose:draft.secondPaidClose,paidRanged:draft.secondPaidRanged};
   const secondCombat=campaign(second);
   const secondMental=profileCost(second);
-  const secondary=400+secondMental+secondCombat.cost+ratingCost('Mechanic',second.intelligence*3,draft.secondMechanic);
+  const secondary=400+65*draft.secondImpression+secondMental+secondCombat.cost+ratingCost('Mechanic',second.intelligence*3,draft.secondMechanic);
   const ratings=ratingRows(draft);
   const cost=ratings.reduce((n,row)=>n+row.cost,0)+ratingCost('Mechanic',draft.intelligence*3,draft.mechanic)
     +65*draft.impression+150*draft.noWeakness+(draft.dual?secondary:0);
@@ -803,7 +828,18 @@ function advancementTargets(d,r){
   add('ship','Ship Experience',d.ship,100,4);
   add('languages','Languages',d.languages,100);
   add('burn','Permanent Burn points',d.burn,130);
-  add('impression','Impression',d.impression,130);
+  // Preserve the aggregate target for old journal entries.
+  add('impression','Extra Impression points',d.impression,130);
+  if(d.dual)add('second.impression','Second · Extra Impression points',d.secondImpression,130);
+  for(const secondary of d.dual?[false,true]:[false]){
+    const prefix=secondary?'second.':'';
+    const pool=impressionPool(d,null,secondary);
+    impressionNames.forEach((name,i)=>{
+      const key=prefix+'imp'+i;
+      add(key,(secondary?'Second · ':'')+name,pool.values[i],130,20);
+      targets.get(key).impressionSide=secondary;
+    });
+  }
   function personality(prefix,label,scores,levels,mechanic){
     mental.forEach((key,i)=>add(prefix+key,label+key,scores[i],[500,800,1200,1500]));
     add(prefix+'close',label+'Close',levels.close,[300,600,1000,1500]);
@@ -1101,11 +1137,16 @@ function progress(d,events=d.events){
           typeof t.price==='function'?t.price(next):t.price;
         const access=t.group&&next>0&&[...targets.values()].some(other=>other!==t&&other.group===t.group&&other.value>=next);
         if(access) price/=2;
+        if(t.impressionSide!==undefined){
+          const pool=impressionPool(d,targets,t.impressionSide);
+          if(pool.left>0)price=0;
+          else targets.get(prefix+'impression').value++;
+        }
         available-=price;
         if(across){close.value++;ranged.value++;}
         else t.value=next;
         if(target===prefix+'intelligence') targets.get(prefix+'mechanic').value+=3;
-        description=t.label+' +1'+(access?' · mode access':'')+' · '+price+' LF';
+        description=t.label+' +1'+(price===0?' · assigned from available points':'')+(access?' · mode access':'')+' · '+price+' LF';
       }else throw Error('Invalid campaign transaction.');
     }
     if(available<1||!Number.isSafeInteger(available)) throw Error('Keep at least 1 LF available. Short by '+(1-available)+' LF.');
@@ -1146,7 +1187,8 @@ function importPlan(text,existing){
   }
   return {additions,skipped:records.length-additions.length};
 }
-if (typeof module !== 'undefined') module.exports={rollTransformations,powerDie,rollPercentage,rollPurchase,remainingRolls,modeStats,fittingOptions,packRoster,importPlan,searchPowers,upgradeChoices,progress,finishIssues,finalize,splitProfiles,partsFor,splitLines,featureRows,replaceFeatures,ratingCost,modifiers,priceItems,replaceItems,classes,ledger,newDraft,change,calculate,restore,serialize,draftKey};
+if (typeof module !== 'undefined') module.exports={impressionPool,rollTransformations,powerDie,rollPercentage,rollPurchase,remainingRolls,modeStats,fittingOptions,packRoster,importPlan,searchPowers,upgradeChoices,progress,finishIssues,finalize,splitProfiles,partsFor,splitLines,featureRows,replaceFeatures,ratingCost,modifiers,priceItems,replaceItems,classes,ledger,newDraft,change,calculate,restore,serialize,draftKey};
+
 
 
 
