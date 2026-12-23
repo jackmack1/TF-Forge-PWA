@@ -1,8 +1,8 @@
-const CACHE_NAME = "tf-character-forge-pages-v120-1.0.11";
+const CACHE_NAME = "tf-character-forge-pages-v121-switch";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
+  "./styles.css", "./v2/switch.js",
   "./app.js",
   "./campaign.js",
   "./manifest.webmanifest",
@@ -19,14 +19,14 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("tf-character-forge-pages-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  if (event.request.method !== "GET" || event.request.url.startsWith(self.registration.scope + "v2/") && event.request.url !== self.registration.scope + "v2/switch.js") return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

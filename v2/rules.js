@@ -926,7 +926,7 @@ function tablePowerCost(name){
   return 500*['','I','II','III','IV'].indexOf(tier);
 }
 function itemBenefits(i){
-  return [i.familiar&&'Familiar',i.retaliation&&'No retaliation negatives',i.duration&&'Duration +'+i.duration,
+  return [i.name==='Martial Master'&&'+2 Close, −1 Ranged, +2 Hex Dodge',i.familiar&&'Familiar',i.retaliation&&'No retaliation negatives',i.duration&&'Duration +'+i.duration,
     i.range&&'Range +'+i.range,i.combatRoll&&'Combat roll −'+i.combatRoll].filter(Boolean).map(s=>' · '+s).join('');
 }
 function tablePurchase(d,state,target){
@@ -1067,7 +1067,7 @@ function progress(d,events=d.events){
   const battle=battleState(targets,pools.get('robot'));
   const items=d.items.map(i=>({...i,targets:[...i.targets]}));
   const state={items,targets,upgrades,removed:false};
-  let activeMode='Robot';
+  let activeMode='Robot',activeId=0;
   let available=r.available,glory=r.combat.glory,popularity=0;
   for(const entry of events){
     const {kind,target,amount,note,date}=entry;
@@ -1095,11 +1095,11 @@ function progress(d,events=d.events){
       const label=mode.name+' #'+mode.id;
       if(activeMode===label) throw Error('Already in that mode.');
       const success=amount<99&&amount<=chance;
-      if(success) activeMode=label;
+      if(success){activeMode=label;activeId=mode.id;}
       description=label+' · rolled '+amount+' vs '+chance+'% · '+(success?'Success':amount>=99?'Critical failure · GM checks Cog':'Failed');
     }else if(kind==='robot'){
       if(activeMode==='Robot') throw Error('Already in Robot Mode.');
-      activeMode='Robot';
+      activeMode='Robot';activeId=0;
       description='Returned to Robot Mode · GM confirmed';
     }else if(kind==='award'){available+=amount;description='LF award +'+amount;}
     else if(kind==='spend'){available-=amount;description='LF spent '+amount;}
@@ -1152,7 +1152,15 @@ function progress(d,events=d.events){
     if(available<1||!Number.isSafeInteger(available)) throw Error('Keep at least 1 LF available. Short by '+(1-available)+' LF.');
     history.push({date,note,description,change:available-before,available});
   }
-  return {...state,history,pools,activeMode,battle,available,total:available,glory,popularity};
+  // Apply mode benefits once after replay so saved advancement costs stay intact.
+  const martial=items.some(i=>i.name==='Martial Master'&&i.targets.includes(activeId));
+  if(martial){
+    for(const prefix of d.dual?['','second.']:['']){
+      targets.get(prefix+'close').value+=2;
+      targets.get(prefix+'ranged').value-=1;
+    }
+  }
+  return {...state,history,pools,activeMode,martial,battle,available,total:available,glory,popularity};
 }
 function serialize(draft) {
   const json=JSON.stringify({...draft,version:2,rules:'TF8'});
@@ -1188,38 +1196,3 @@ function importPlan(text,existing){
   return {additions,skipped:records.length-additions.length};
 }
 if (typeof module !== 'undefined') module.exports={impressionPool,rollTransformations,powerDie,rollPercentage,rollPurchase,remainingRolls,modeStats,fittingOptions,packRoster,importPlan,searchPowers,upgradeChoices,progress,finishIssues,finalize,splitProfiles,partsFor,splitLines,featureRows,replaceFeatures,ratingCost,modifiers,priceItems,replaceItems,classes,ledger,newDraft,change,calculate,restore,serialize,draftKey};
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

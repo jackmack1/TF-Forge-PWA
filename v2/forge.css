@@ -141,3 +141,10 @@ header~#workspace #playLink{display:none}#status{font-size:13px;color:var(--mute
 #advancement fieldset{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 #advancement select{max-width:100%}
 #advQuote{overflow-wrap:anywhere}
+
+.version-brand{display:flex;align-items:center;gap:18px;flex:none}
+.version-switch{font:600 12px/1.25 system-ui;color:var(--accent);border:1px solid #91633c;padding:7px 10px;border-radius:6px;text-decoration:none}
+.version-switch:hover,.version-switch:focus-visible{background:#392a20}
+@media(max-width:1100px){header .edition{display:none}}
+@media(max-width:800px){.version-brand{flex-direction:column;gap:2px}.version-switch{font-size:11px;padding:3px 7px}.brand svg{width:26px}}
+@media(max-width:390px){#quick button{font-size:12px;padding:8px 5px}}

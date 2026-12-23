@@ -553,7 +553,7 @@ function sheet(r){
     'Class '+draft.size+' · Strength Class '+(draft.size+Number(draft.items.some(item=>item.name==='Split I'))+Number(draft.features.some(f=>f.name==='Strength Class Increase'&&f.mode===0))),
     'Major / Moderate / Minor · '+[b.major,b.moderate,b.minor].join(' / ')+' · Energon '+r.energon,
     'Intelligence / Morale / Willpower · '+[draft.intelligence,draft.morale,draft.willpower].join(' / '),
-    'Close '+c.close+' · Ranged '+c.ranged+' · Mechanic '+(3*draft.intelligence+draft.mechanic)+'%',
+    (draft.finalized?'Starting Close ':'Close ')+c.close+' · Ranged '+c.ranged+' · Mechanic '+(3*draft.intelligence+draft.mechanic)+'%',
     'Campaign grant '+draft.grant+' · Starting Glory '+c.glory+' · Rerolls left '+c.remaining,
     'Languages +'+draft.languages+' · Burn +'+draft.burn+' · Impression +'+draft.impression+' · Ship XP '+draft.ship
   ];
@@ -755,7 +755,7 @@ function showPlay(reset){
   source.value=!reset&&p.pools.has(oldSource)?oldSource:'robot';
   const rated=modeStats(draft).filter(m=>p.targets.has('rating.'+m.id));
   get('destination').innerHTML=rated.length?rated.map(m=>'<option value="rating.'+m.id+'">'+m.name+' #'+m.id+' · '+p.targets.get('rating.'+m.id).value+'%</option>').join(''):'<option value="">No rated modes</option>';
-  lines.push('Active mode '+p.activeMode);
+  lines.push('Active mode '+p.activeMode);if(p.martial)lines.push('Martial Master (included in levels) · +2 Close, −1 Ranged · +2 Hex Dodge');
   for(const k of stats) lines.push(k+' '+p.battle.current(k)+'/'+p.targets.get(k).value); lines.push('Normal Energon '+energy);
   for(const pool of p.pools.values()) lines.push(pool.label+' Energon '+pool.value+(pool.max?'/'+pool.max:''));
   for(const [id,name] of p.upgrades) lines.push('#'+id+' · '+name);
@@ -963,6 +963,16 @@ get('filePicker').onchange=async event=>{
     const text=await file.text();
     const {raw,entries}=readRoster();
     if(raw!==rosterSnapshot){displayRoster(raw);throw Error('Roster changed. Select the file again.');}
+    const source=JSON.parse(text);
+    if(source?.schemaVersion && Array.isArray(source.powers) && !source.rules && !source.format){
+      rosterStatus.textContent='This is a Forge V1 character. Switch to V1 and choose Import JSON to open this file. ';
+      const open=document.createElement('button');
+      open.type='button';
+      open.textContent='Switch to V1';
+      open.onclick=()=>document.querySelector('.version-switch').click();
+      rosterStatus.append(open);
+      return;
+    }
     const {additions,skipped}=importPlan(text,entries);
     if(!additions.length){rosterStatus.textContent='All entries are already saved.';return;}
     if(!confirm('Add '+additions.length+' entries to this roster? Skip '+skipped+' exact duplicates.')) return;
@@ -974,27 +984,3 @@ get('filePicker').onchange=async event=>{
   }catch(error){rosterStatus.textContent='Import failed. '+error.message;}
   finally{input.value='';}
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

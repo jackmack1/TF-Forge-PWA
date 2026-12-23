@@ -168,6 +168,7 @@ function updateView(){
       ['Attributes',[...mental.map(k=>[k[0].toUpperCase()+k.slice(1),val(k,draft[k])]),['Mechanic',val('mechanic',draft.intelligence*3+draft.mechanic)+'%']]],
       ['Combat',[['Campaign grant',draft.grant],['Close',close],['Ranged',ranged],['Ship Experience',val('ship',draft.ship)]]]
     ];
+    if(p?.martial) groups.push(['Martial Master · '+p.activeMode,[['Close (included)','+2'],['Ranged (included)','−1'],['Hex Dodge','+2']]]);
     groups.push(['Impressions',impressionLines(impressionPool(draft,p?.targets))]);
     if(draft.dual)groups.push(['Second personality · Impressions',impressionLines(impressionPool(draft,p?.targets,true))]);
     if(draft.dual) groups.push([draft.secondName||'Second personality',[['Close',val('second.close',r.extra.secondCombat.close)],['Ranged',val('second.ranged',r.extra.secondCombat.ranged)],['Takeover',draft.takeover+'%']]]);
@@ -186,19 +187,3 @@ showTab(tab);
 navigate(false);
 updateView();
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

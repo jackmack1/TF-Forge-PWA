@@ -990,3 +990,7 @@ textarea {
 #campaignPanel th, #campaignPanel td { text-align: left; padding: 10px; border-bottom: 1px solid #647078; vertical-align: top; overflow-wrap: anywhere; }
 #campaignPanel button { margin: 4px; }
 @media print { #campaignPanel { display: none; } }
+
+.app-header .version-switch{margin-right:auto;flex:none;padding:7px 10px;font:600 12px/1.25 system-ui;color:#186862;border:1px solid #92beba;border-radius:6px;text-decoration:none}
+.version-switch:hover,.version-switch:focus-visible{background:#e1f2ef}
+@media(max-width:1050px){.app-header{flex-flow:row wrap;gap:10px 16px;align-items:center}}
