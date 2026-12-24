@@ -1,5 +1,5 @@
 const prefix='tf-forge-v2-pages-';
-const version=prefix+'4.14.1';
+const version=prefix+'4.14.2';
 const assets=['./','./index.html','./install.js','./switch.js','./updates.js','./manifest.webmanifest','./forge.css','./paper.css',
   './rules.js','./creation.js','./view.js','./paper.js','./advancement.js',
   './icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
